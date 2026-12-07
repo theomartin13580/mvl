@@ -50,6 +50,26 @@ namespace Quantum.Prototypes.Unity {
   #endif //;
   
   [System.SerializableAttribute()]
+  public unsafe partial class BatSwingerPrototype : Quantum.QuantumUnityPrototypeAdapter<Quantum.Prototypes.BatSwingerPrototype> {
+    public Byte SwingFrames;
+    public Byte CooldownFrames;
+    public Byte SwingDuration;
+    public Byte HitCount;
+    [ArrayLengthAttribute(10)]
+    public Quantum.QuantumEntityPrototype[] Hits = new Quantum.QuantumEntityPrototype[10];
+    partial void ConvertUser(Quantum.QuantumEntityPrototypeConverter converter, ref Quantum.Prototypes.BatSwingerPrototype prototype);
+    public override Quantum.Prototypes.BatSwingerPrototype Convert(Quantum.QuantumEntityPrototypeConverter converter) {
+      var result = new Quantum.Prototypes.BatSwingerPrototype();
+      converter.Convert(this.SwingFrames, out result.SwingFrames);
+      converter.Convert(this.CooldownFrames, out result.CooldownFrames);
+      converter.Convert(this.SwingDuration, out result.SwingDuration);
+      converter.Convert(this.HitCount, out result.HitCount);
+      converter.Convert(this.Hits, out result.Hits);
+      ConvertUser(converter, ref result);
+      return result;
+    }
+  }
+  [System.SerializableAttribute()]
   public unsafe partial class EnterablePipePrototype : Quantum.QuantumUnityPrototypeAdapter<Quantum.Prototypes.EnterablePipePrototype> {
     public Quantum.QuantumEntityPrototype OtherPipe;
     public QBoolean IsEnterable;

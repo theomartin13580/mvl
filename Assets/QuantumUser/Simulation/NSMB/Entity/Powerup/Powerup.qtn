@@ -16,7 +16,27 @@ enum PowerupState : Byte {
     PropellerMushroom,
     BlueShell,
 	HammerSuit,
-    MegaMushroom
+    MegaMushroom,
+	// Custom powerups (big Mario + an ability on the powerup button), see SpecialPowerupSystem
+	BobombPower,
+	BatPower,
+	BulletBillPower,
+	BblPower,
+	BouncePower,
+	BooPower,
+	MagnetPower,
+	SpinyPower,
+	PowPower,
+	RedShellPower,
+	CapePower,
+	WarpPower,
+	PipePower,
+	IceShieldPower,
+	GoldCoinPower,
+	StickyBombPower,
+	PiranhaPower,
+	CloudPower,
+	FireSnakePower
 }
 
 enum PowerupSpawnReason : Byte {

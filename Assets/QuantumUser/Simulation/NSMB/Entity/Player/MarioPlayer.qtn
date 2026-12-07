@@ -59,6 +59,8 @@ component MarioPlayer {
 
 	[ExcludeFromPrototype] PowerupState CurrentPowerupState;
 	[ExcludeFromPrototype] PowerupState PreviousPowerupState;
+	[ExcludeFromPrototype] PowerupState FusedPowerup; // "Fuse powerups" rule: second ability on top of CurrentPowerupState
+	[ExcludeFromPrototype] PowerupState UpgradedPowerup; // "Upgrade powerups" rule: this power (main or fused) is upgraded
 	[ExcludeFromPrototype] AssetRef<PowerupAsset> ReserveItem;
 	[ExcludeFromPrototype] RNGSession RNG;
 
@@ -142,6 +144,23 @@ component MarioPlayer {
 	[ExcludeFromPrototype] byte TauntFrames;
 
 	[ExcludeFromPrototype] EntityRef CurrentSpinner;
+
+	// Boo powerup: invisible + intangible for other players while > 0
+	[ExcludeFromPrototype] ushort BooFrames;
+	[ExcludeFromPrototype] ushort BooCooldownFrames;
+
+	// More custom powerups (see MorePowerups)
+	[ExcludeFromPrototype] ushort ItemCooldownFrames; // POW, red shell, warp, pipe, ice shield, piranha
+	[ExcludeFromPrototype] FPVector2 PipePosition; // portable pipe: where it was placed
+	[ExcludeFromPrototype] bool PipePlaced;
+	[ExcludeFromPrototype] ushort IceShieldFrames; // ice shield: frozen and invulnerable while > 0
+	[ExcludeFromPrototype] ushort GoldCoinFrames; // gold coin: running time since the last coin
+	[ExcludeFromPrototype] ushort StickyBombFrames; // a sticky bob-omb on this player explodes when it reaches 0
+	[ExcludeFromPrototype] EntityRef StickyBombOwner;
+	[ExcludeFromPrototype] bool UsedCapeBoost; // cape: one boost per jump
+	[ExcludeFromPrototype] byte CloudJumpsUsed; // cloud flower: clouds used in this jump
+	[ExcludeFromPrototype] byte CloudFrames; // cloud flower: standing on a cloud while > 0
+	[ExcludeFromPrototype] byte FireTrailFrames; // fire snake: frames until the next flame
 }
 
 struct StarChasersData {

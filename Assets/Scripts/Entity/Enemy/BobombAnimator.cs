@@ -18,6 +18,7 @@ namespace NSMB.Entities.Enemies {
         [SerializeField] private SpriteRenderer sRenderer;
         [SerializeField] private Animator animator;
         [SerializeField] private GameObject explosionPrefab;
+        public GameObject ExplosionPrefab => explosionPrefab;
 
         //---Private Variables
         private MaterialPropertyBlock mpb;

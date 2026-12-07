@@ -23,8 +23,9 @@ MonoBehaviour:
   GroupingTranslationKey: level.header.custom
   DiscordStageImage: 
   SortOrder: 0
-  Icon: {fileID: 0}
-  MainMenuPreviewPrefab: {fileID: 0}
+  Icon: {fileID: 21300000, guid: c8510af529294be40a5f09eeddf3d764, type: 3}
+  MainMenuPreviewPrefab: {fileID: 3733484828135373085, guid: ca3c3507779bf1548893acaa1c6e20b6,
+    type: 3}
   OverrideAutomaticTilemapSettings: 0
   TileDimensions:
     X: 18
@@ -181,8 +182,8 @@ MonoBehaviour:
   - Tile:
       Id:
         Value: 3674051481417807958
-    Rotation: 0
-    Flags: 0
+    Rotation: 65534
+    Flags: 1
   - Tile:
       Id:
         Value: 3674051481417807958
@@ -3058,32 +3059,4 @@ MonoBehaviour:
         Value: 3674051481417807958
     Rotation: 0
     Flags: 0
-  BigStarSpawnpoints:
-  - X:
-      RawValue: -720895
-    Y:
-      RawValue: -65536
-  - X:
-      RawValue: 425984
-    Y:
-      RawValue: -98304
-  - X:
-      RawValue: -950273
-    Y:
-      RawValue: -229375
-  - X:
-      RawValue: 753664
-    Y:
-      RawValue: -229375
-  - X:
-      RawValue: -278529
-    Y:
-      RawValue: -229375
-  - X:
-      RawValue: 933891
-    Y:
-      RawValue: -114687
-  - X:
-      RawValue: 196608
-    Y:
-      RawValue: -163839
+  BigStarSpawnpoints: []

@@ -293,7 +293,8 @@ namespace NSMB.Entities.Player {
                 SetParticleEmission(bubblesParticle, false);
                 return;
             }
-            animator.speed = 1;
+            // Ice Shield powerup: frozen pose
+            animator.speed = mario->IceShieldFrames > 0 ? 0 : 1;
 
             var freezable = f.Unsafe.GetPointer<Freezable>(EntityRef);
             var physicsObject = f.Unsafe.GetPointer<PhysicsObject>(EntityRef);
@@ -481,6 +482,41 @@ namespace NSMB.Entities.Player {
             }
         }
 
+        /// <summary>
+        /// "Fuse powerups" rule: when the second (fused) ability has its own model (Blue Shell, Propeller, Hammer Suit...),
+        /// that model is shown instead, at the size of the current state (Mini = mini size, big = big size).
+        /// Returns NoPowerup when there is nothing to swap.
+        /// </summary>
+        public PowerupState GetFusedModelState(MarioPlayer* mario, Frame f) {
+            if (mario->TryGetCurrentPowerTransition(f, out _) || mario->CurrentPowerupState == PowerupState.MegaMushroom) {
+                // (Mega keeps its own model, the fused power only shows with its colors)
+                return PowerupState.NoPowerup;
+            }
+            PowerupState fused = PowerupFusion.ActiveFused(mario);
+            if (fused == PowerupState.NoPowerup || fused == mario->CurrentPowerupState) {
+                return PowerupState.NoPowerup;
+            }
+            // Only swap when the fused model is "more special" than the current one: a shell / propeller / hammer
+            // model must never be replaced by a simple recolored model (fire / ice). Ex: Shell + Fire = shell model, fire colors.
+            if (ModelPriority(fused) <= ModelPriority(mario->CurrentPowerupState)) {
+                return PowerupState.NoPowerup;
+            }
+            foreach (var visual in powerupVisuals) {
+                if (visual.State == fused) {
+                    return fused;
+                }
+            }
+            return PowerupState.NoPowerup; // custom powers (Bob-omb...) have no model: colors only
+        }
+
+        private static int ModelPriority(PowerupState state) {
+            return state switch {
+                PowerupState.BlueShell or PowerupState.PropellerMushroom or PowerupState.HammerSuit => 2, // own 3D model
+                PowerupState.FireFlower or PowerupState.IceFlower => 1, // recolored model
+                _ => 0,
+            };
+        }
+
         public PowerupState DisplayPowerupState(MarioPlayer* mario, Frame f) {
             // check if Mario is in a powerUP transition
             if (mario->TryGetCurrentPowerTransition(f, out var currAnim)) {
@@ -493,7 +529,8 @@ namespace NSMB.Entities.Player {
                 }
             }
 
-            return mario->CurrentPowerupState;
+            PowerupState fusedModel = GetFusedModelState(mario, f);
+            return fusedModel != PowerupState.NoPowerup ? fusedModel : mario->CurrentPowerupState;
         }
 
         public void HandleSizeMismatch(ref Vector3 modelScale, PowerupTransitionAnimation* currAnim) {
@@ -545,7 +582,7 @@ namespace NSMB.Entities.Player {
             animator.SetBool(ParamBlueShell, DisplayPowerupState(mario, f) == PowerupState.BlueShell);
             animator.SetBool(ParamMini, mario->CurrentPowerupState == PowerupState.MiniMushroom);
             animator.SetBool(ParamMega, mario->CurrentPowerupState == PowerupState.MegaMushroom);
-            animator.SetBool(ParamInShell, mario->IsInShell || (mario->CurrentPowerupState == PowerupState.BlueShell && (mario->IsCrouching || mario->IsGroundpounding || mario->IsSliding) && mario->GroundpoundStartFrames <= 9));
+            animator.SetBool(ParamInShell, mario->IsInShell || (mario->HasPowerup(PowerupState.BlueShell) && (mario->IsCrouching || mario->IsGroundpounding || mario->IsSliding) && mario->GroundpoundStartFrames <= 9));
             animator.SetBool(ParamTurnaround, mario->IsTurnaround);
             animator.SetBool(ParamSwimming, physicsObject->IsUnderwater && !mario->IsGroundpounding && !mario->IsDrilling && !freezable->IsFrozen(f));
             animator.SetBool(ParamAHeld, inputs.Jump.IsDown);
@@ -584,15 +621,41 @@ namespace NSMB.Entities.Player {
             materialBlock ??= new();
             materialBlock.SetFloat(ParamEyeState, (int) (mario->IsDead || mario->IsInKnockback ? Enums.PlayerEyeState.Death : eyeState));
             materialBlock.SetFloat(ParamModelScale, modelRoot.transform.lossyScale.x * (mario->CurrentPowerupState >= PowerupState.Mushroom ? 1f : 0.5f));
-            materialBlock.SetColor(ParamOverallsColor, skin?.OverallsColor.AsColor ?? Color.clear);
-            materialBlock.SetColor(ParamShirtColor, skin?.ShirtColor.AsColor ?? Color.clear);
-            materialBlock.SetFloat(ParamCapUsesOverallsColor, (skin?.HatUsesOverallsColor ?? false) ? 1 : 0);
+            PowerupState colorMain = mario->CurrentPowerupState;
+            PowerupState colorFused = GetFusedModelState(mario, f) != PowerupState.NoPowerup
+                ? mario->CurrentPowerupState            // the model already shows the fused power: colors show the main one
+                : PowerupFusion.ActiveFused(mario);
+            // (BBL has no colors of its own: the player keeps their costume, the cheeks show the power)
+            if (TryGetSpecialPowerColors(colorMain, out Color specialShirt, out Color specialOveralls)
+                || TryGetFusedPowerColors(colorFused, out specialShirt, out specialOveralls)) {
+                // Custom powerups have no model of their own: recolor the clothes so everyone sees the power.
+                materialBlock.SetColor(ParamOverallsColor, specialOveralls);
+                materialBlock.SetColor(ParamShirtColor, specialShirt);
+                materialBlock.SetFloat(ParamCapUsesOverallsColor, 0);
+                BblCheekColor = specialOveralls;
+            } else {
+                materialBlock.SetColor(ParamOverallsColor, skin?.OverallsColor.AsColor ?? Color.clear);
+                materialBlock.SetColor(ParamShirtColor, skin?.ShirtColor.AsColor ?? Color.clear);
+                materialBlock.SetFloat(ParamCapUsesOverallsColor, (skin?.HatUsesOverallsColor ?? false) ? 1 : 0);
+                BblCheekColor = GetShownOverallsColor(mario, f);
+            }
 
             Vector3 giantMultiply = Vector3.one;
             float giantTimeRemaining = mario->MegaMushroomFrames / 60f;
             if (giantTimeRemaining > 0 && giantTimeRemaining < 4) {
                 float v = ((Mathf.Sin(giantTimeRemaining * 20f) + 1f) * 0.45f) + 0.1f;
                 giantMultiply = new Vector3(v, 1, v);
+            }
+
+            if (mario->HasAnyUpgrade) {
+                // "Upgrade powerups": a slow golden shimmer shows the upgraded power
+                float shimmer = (Mathf.Sin(Time.time * 5f) + 1f) * 0.5f;
+                giantMultiply = Vector3.Scale(giantMultiply, new Vector3(1f, 1f - 0.08f * shimmer, 1f - 0.4f * shimmer));
+            }
+
+            if (mario->IceShieldFrames > 0) {
+                // Ice Shield powerup: frozen solid, icy blue tint
+                giantMultiply = Vector3.Scale(giantMultiply, new Vector3(0.55f, 0.85f, 1.25f));
             }
 
             materialBlock.SetVector(ParamMultiplyColor, giantMultiply);
@@ -616,7 +679,11 @@ namespace NSMB.Entities.Player {
             bool modelShouldBeInvisible = f.Global->GameState < GameState.Playing
                 || mario->IsRespawning
                 || (mario->IsDead && IsBelowDeathplane)
-                || (remainingDamageInvincibility > 0 && (f.Number * f.DeltaTime.AsFloat) * (remainingDamageInvincibility <= 0.75f ? 5 : 2) % 0.2f < 0.1f);
+                || (remainingDamageInvincibility > 0 && (f.Number * f.DeltaTime.AsFloat) * (remainingDamageInvincibility <= 0.75f ? 5 : 2) % 0.2f < 0.1f)
+                // Boo powerup: invisible to the others (blinks during the last half second), see-through blinking for yourself
+                || (mario->BooFrames > 0 && (Game.PlayerIsLocal(mario->PlayerRef)
+                    ? f.Number % 8 < 4
+                    : mario->BooFrames > 30 || f.Number % 6 < 3));
 
             bool modelFinalVisibleState = modelShouldBeVisible || !modelShouldBeInvisible;
             if (modelFinalVisibleState != modelRoot.activeSelf) {
@@ -640,6 +707,165 @@ namespace NSMB.Entities.Player {
             transform.position = new(transform.position.x, transform.position.y, newZ);
         }
 
+        /// <summary>
+        /// Clothes colors for the custom powerups (shirt also colors the cap).
+        /// </summary>
+        /// <summary>
+        /// Color of the BBL cheeks: the overalls color of the other power the player has (fire, shell, bob-omb...),
+        /// or the BBL purple when it's alone.
+        /// </summary>
+        public const float UpgradedMiniScale = 0.6f;
+
+        public Color BblCheekColor { get; private set; } = new(0.15f, 0.25f, 0.8f, 1f);
+
+        /// <summary>
+        /// Overalls color shown on the model when no power recolors the clothes: the player's costume (customizable
+        /// palette), unless the shown model has its own costume texture (e.g. fire / ice flower), then that costume's color.
+        /// </summary>
+        private Color GetShownOverallsColor(MarioPlayer* mario, Frame f) {
+            Color costume = skin?.OverallsColor.AsColor ?? Color.clear;
+            if (costume.a <= 0) {
+                costume = new Color(0.15f, 0.25f, 0.8f, 1f);
+            }
+            PowerupState shown = DisplayPowerupState(mario, f);
+            PowerupVisuals visuals = FindPowerupVisuals(shown);
+            bool textureCostume = visuals != null && visuals != fallbackPowerupVisuals
+                && visuals.TextureReplacements != null && visuals.TextureReplacements.Length > 0
+                && !System.Array.Exists(visuals.TextureReplacements, r => r != null && r.OverallsMaskTexture != null);
+            if (textureCostume && TryGetFusedPowerColors(shown, out _, out Color powerOveralls)) {
+                return powerOveralls;
+            }
+            return costume;
+        }
+
+        public static bool TryGetSpecialPowerColors(PowerupState state, out Color shirt, out Color overalls) {
+            switch (state) {
+            case PowerupState.BobombPower:
+                // Bob-omb: black with a golden key
+                shirt = new Color(0.13f, 0.13f, 0.16f, 1f);
+                overalls = new Color(1f, 0.78f, 0.15f, 1f);
+                return true;
+            case PowerupState.BatPower:
+                // Baseball: white jersey, wooden-bat brown
+                shirt = new Color(0.95f, 0.95f, 0.95f, 1f);
+                overalls = new Color(0.62f, 0.38f, 0.17f, 1f);
+                return true;
+            case PowerupState.BulletBillPower:
+                // Bullet Bill: gunmetal grey and red
+                shirt = new Color(0.32f, 0.33f, 0.36f, 1f);
+                overalls = new Color(0.85f, 0.1f, 0.1f, 1f);
+                return true;
+            case PowerupState.BouncePower:
+                // Bounce Mushroom: turquoise and white
+                shirt = new Color(0.1f, 0.78f, 0.74f, 1f);
+                overalls = new Color(0.95f, 0.97f, 0.97f, 1f);
+                return true;
+            case PowerupState.BooPower:
+                // Boo: all white, lilac-grey overalls
+                shirt = new Color(0.97f, 0.97f, 1f, 1f);
+                overalls = new Color(0.66f, 0.64f, 0.8f, 1f);
+                return true;
+            case PowerupState.MagnetPower:
+                // Magnet: red and silver
+                shirt = new Color(0.86f, 0.08f, 0.1f, 1f);
+                overalls = new Color(0.72f, 0.74f, 0.8f, 1f);
+                return true;
+            case PowerupState.SpinyPower:
+                // Spiny: orange-red shell, cream belly
+                shirt = new Color(0.95f, 0.4f, 0.1f, 1f);
+                overalls = new Color(0.98f, 0.9f, 0.68f, 1f);
+                return true;
+            case PowerupState.PowPower:
+                // POW block: bright yellow, deep blue
+                shirt = new Color(1f, 0.86f, 0.1f, 1f);
+                overalls = new Color(0.1f, 0.25f, 0.85f, 1f);
+                return true;
+            case PowerupState.RedShellPower:
+                // Red Koopa: dark red shell, green skin
+                shirt = new Color(0.7f, 0.05f, 0.08f, 1f);
+                overalls = new Color(0.2f, 0.7f, 0.25f, 1f);
+                return true;
+            case PowerupState.CapePower:
+                // Cape: red cape, yellow suit
+                shirt = new Color(0.95f, 0.15f, 0.1f, 1f);
+                overalls = new Color(1f, 0.82f, 0.2f, 1f);
+                return true;
+            case PowerupState.WarpPower:
+                // Warp: magenta and black
+                shirt = new Color(0.92f, 0.2f, 0.85f, 1f);
+                overalls = new Color(0.1f, 0.08f, 0.14f, 1f);
+                return true;
+            case PowerupState.PipePower:
+                // Pipe: pipe green
+                shirt = new Color(0.35f, 0.85f, 0.3f, 1f);
+                overalls = new Color(0.05f, 0.4f, 0.12f, 1f);
+                return true;
+            case PowerupState.IceShieldPower:
+                // Ice Shield: white and cyan
+                shirt = new Color(0.94f, 0.98f, 1f, 1f);
+                overalls = new Color(0.2f, 0.85f, 0.95f, 1f);
+                return true;
+            case PowerupState.GoldCoinPower:
+                // Gold Coin: gold
+                shirt = new Color(1f, 0.85f, 0.25f, 1f);
+                overalls = new Color(0.7f, 0.5f, 0.08f, 1f);
+                return true;
+            case PowerupState.StickyBombPower:
+                // Sticky Bomb: dark grey, orange fuse
+                shirt = new Color(0.22f, 0.22f, 0.25f, 1f);
+                overalls = new Color(1f, 0.5f, 0.05f, 1f);
+                return true;
+            case PowerupState.PiranhaPower:
+                // Piranha: white dots, green stem
+                shirt = new Color(0.98f, 0.98f, 0.95f, 1f);
+                overalls = new Color(0.1f, 0.6f, 0.2f, 1f);
+                return true;
+            case PowerupState.CloudPower:
+                // Cloud: pale sky, grey-blue
+                shirt = new Color(0.92f, 0.95f, 1f, 1f);
+                overalls = new Color(0.5f, 0.6f, 0.78f, 1f);
+                return true;
+            case PowerupState.FireSnakePower:
+                // Fire Snake: yellow flame, orange
+                shirt = new Color(1f, 0.9f, 0.3f, 1f);
+                overalls = new Color(1f, 0.42f, 0.05f, 1f);
+                return true;
+            default:
+                shirt = overalls = default;
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// "Fuse powerups" rule: clothes colors showing the second (fused) ability.
+        /// </summary>
+        public static bool TryGetFusedPowerColors(PowerupState fused, out Color shirt, out Color overalls) {
+            switch (fused) {
+            case PowerupState.FireFlower:
+                shirt = new Color(0.96f, 0.96f, 0.96f, 1f);
+                overalls = new Color(0.86f, 0.12f, 0.1f, 1f);
+                return true;
+            case PowerupState.IceFlower:
+                shirt = new Color(0.6f, 0.88f, 1f, 1f);
+                overalls = new Color(0.12f, 0.22f, 0.6f, 1f);
+                return true;
+            case PowerupState.BlueShell:
+                shirt = new Color(0.15f, 0.45f, 1f, 1f);
+                overalls = new Color(0.95f, 0.95f, 0.95f, 1f);
+                return true;
+            case PowerupState.PropellerMushroom:
+                shirt = new Color(1f, 0.55f, 0.1f, 1f);
+                overalls = new Color(0.1f, 0.2f, 0.5f, 1f);
+                return true;
+            case PowerupState.HammerSuit:
+                shirt = new Color(0.15f, 0.15f, 0.15f, 1f);
+                overalls = new Color(0.12f, 0.5f, 0.2f, 1f);
+                return true;
+            default:
+                return TryGetSpecialPowerColors(fused, out shirt, out overalls);
+            }
+        }
+
         private void UpdatePowerupVisuals(Frame f, MarioPlayer* mario) {
             PowerupVisuals currentPowerupVisuals;
             PowerupVisuals displayPowerupVisuals = FindPowerupVisuals(DisplayPowerupState(mario, f));
@@ -658,6 +884,22 @@ namespace NSMB.Entities.Player {
             }
 
             Vector3 modelScale = currentPowerupVisuals.ModelScale;
+
+            PowerupState fusedModelState = GetFusedModelState(mario, f);
+            if (fusedModelState != PowerupState.NoPowerup) {
+                // Fused ability with its own model: show that model (and its animations), scaled so that it has
+                // the height of the current size (ModelHeightInBlocks = height of a model at scale 1).
+                // E.g. Mini (small model 0.5 high, scale 0.5) + Blue Shell (big model 1 high) -> shell at scale 0.25.
+                PowerupVisuals sizeVisuals = currentPowerupVisuals;
+                currentPowerupVisuals = FindPowerupVisuals(fusedModelState);
+                float ratio = sizeVisuals.ModelHeightInBlocks / Mathf.Max(0.01f, currentPowerupVisuals.ModelHeightInBlocks);
+                modelScale = sizeVisuals.ModelScale * ratio;
+            }
+
+            // "Upgrade powerups": upgraded Mini is even smaller (same ratio as its hitbox, see MarioPlayerSystem)
+            if (mario->IsUpgraded(PowerupState.MiniMushroom)) {
+                modelScale *= UpgradedMiniScale;
+            }
 
             // handle a size mismatch
             if (sizeMismatch) {

@@ -3,6 +3,7 @@ component BulletBill {
 	FP DespawnRadius;
 	[ExcludeFromPrototype] byte DespawnFrames;
 	[ExcludeFromPrototype] EntityRef Owner;
+	[ExcludeFromPrototype] ushort LifetimeFrames; // > 0: Bullet Bill powerup, explodes when it reaches 0
 }
 
 component BulletBillLauncher {

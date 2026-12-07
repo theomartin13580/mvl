@@ -91,7 +91,7 @@ namespace Quantum {
 
         public readonly bool IsStarmanInvincible => InvincibilityFrames > 0;
         public readonly bool IsWallsliding => WallslideLeft || WallslideRight;
-        public readonly bool IsCrouchedInShell => CurrentPowerupState == PowerupState.BlueShell && (IsCrouching || (IsGroundpounding && GroundpoundStartFrames <= 11)) && !IsInShell;
+        public readonly bool IsCrouchedInShell => HasPowerup(PowerupState.BlueShell) && (IsCrouching || (IsGroundpounding && GroundpoundStartFrames <= 11)) && !IsInShell;
         public readonly bool IsInKnockback => CurrentKnockback != KnockbackStrength.None;
         public readonly bool CanCollectOwnTeamsObjectiveCoins => !IsInKnockback && DamageInvincibilityFrames == 0;
         public readonly bool IsStarmanOrMega => IsStarmanInvincible || CurrentPowerupState == PowerupState.MegaMushroom;
@@ -235,7 +235,7 @@ namespace Quantum {
             FP[] arr;
             if (physicsObject->IsUnderwater) {
                 if (physicsObject->IsTouchingGround) {
-                    arr = CurrentPowerupState == PowerupState.BlueShell ? physicsInfo.SwimWalkShellMaxVelocity : physicsInfo.SwimWalkMaxVelocity;
+                    arr = HasPowerup(PowerupState.BlueShell) ? physicsInfo.SwimWalkShellMaxVelocity : physicsInfo.SwimWalkMaxVelocity;
                 } else {
                     arr = physicsInfo.SwimMaxVelocity;
                 }
@@ -387,7 +387,7 @@ namespace Quantum {
         }
 
         public bool Powerdown(Frame f, EntityRef entity, bool ignoreInvincible, EntityRef attacker) {
-            if (!ignoreInvincible && (!IsDamageable(f) || CurrentPowerupState == PowerupState.MegaMushroom)) {
+            if (!ignoreInvincible && (!IsDamageable(f) || CurrentPowerupState == PowerupState.MegaMushroom || IceShieldFrames > 0)) {
                 return false;
             }
 
@@ -399,6 +399,30 @@ namespace Quantum {
 
             var gamemode = f.FindAsset(f.Global->Rules.Gamemode);
             int oldObjectiveCount = gamemode.GetObjectiveCount(f, f.Unsafe.GetPointer<MarioPlayer>(entity));
+
+            if (HasAnyUpgrade) {
+                // "Upgrade powerups": a hit first removes the upgrade (4 fireballs -> 2...)
+                UpgradedPowerup = PowerupState.NoPowerup;
+                f.Signals.OnMarioPlayerDropObjective(entity, 1, attacker);
+                DamageInvincibilityFrames = Constants.DamageInvincibilityFrames;
+                f.Events.MarioPlayerTookDamage(entity, oldObjectiveCount, attacker);
+                return true;
+            }
+
+            if (FusedPowerup != PowerupState.NoPowerup && CurrentPowerupState != PowerupState.MegaMushroom) {
+                // "Fuse powerups": with two bonuses, a hit only removes the second one (Mini + Shell -> Mini, Fire + Shell -> Fire).
+                FusedPowerup = PowerupState.NoPowerup;
+                f.Signals.OnMarioPlayerDropObjective(entity, 1, attacker);
+                IsDrilling &= !IsPropellerFlying;
+                IsPropellerFlying = false;
+                IsInShell = false;
+                PropellerLaunchFrames = 0;
+                PropellerSpinFrames = 0;
+                UsedPropellerThisJump = false;
+                DamageInvincibilityFrames = Constants.DamageInvincibilityFrames;
+                f.Events.MarioPlayerTookDamage(entity, oldObjectiveCount, attacker);
+                return true;
+            }
 
             PreviousPowerupState = CurrentPowerupState;
 
@@ -417,7 +441,26 @@ namespace Quantum {
             case PowerupState.FireFlower:
             case PowerupState.IceFlower:
             case PowerupState.PropellerMushroom:
-            case PowerupState.BlueShell: {
+            case PowerupState.BlueShell:
+            case PowerupState.BobombPower:
+            case PowerupState.BatPower:
+            case PowerupState.BulletBillPower:
+            case PowerupState.BblPower:
+            case PowerupState.BouncePower:
+            case PowerupState.BooPower:
+            case PowerupState.MagnetPower:
+            case PowerupState.SpinyPower:
+            case PowerupState.PowPower:
+            case PowerupState.RedShellPower:
+            case PowerupState.CapePower:
+            case PowerupState.WarpPower:
+            case PowerupState.PipePower:
+            case PowerupState.IceShieldPower:
+            case PowerupState.GoldCoinPower:
+            case PowerupState.StickyBombPower:
+            case PowerupState.PiranhaPower:
+            case PowerupState.CloudPower:
+            case PowerupState.FireSnakePower: {
                 CurrentPowerupState = PowerupState.Mushroom;
                 f.Signals.OnMarioPlayerDropObjective(entity, 1, attacker);
                 break;
@@ -477,6 +520,20 @@ namespace Quantum {
             PropellerSpinFrames = 0;
             JumpState = JumpState.None;
             PreviousPowerupState = CurrentPowerupState = PowerupState.NoPowerup;
+            FusedPowerup = PowerupState.NoPowerup;
+            UpgradedPowerup = PowerupState.NoPowerup;
+            BooFrames = 0;
+            BooCooldownFrames = 0;
+            ItemCooldownFrames = 0;
+            PipePlaced = false;
+            IceShieldFrames = 0;
+            GoldCoinFrames = 0;
+            StickyBombFrames = 0;
+            StickyBombOwner = EntityRef.None;
+            UsedCapeBoost = false;
+            CloudJumpsUsed = 0;
+            CloudFrames = 0;
+            FireTrailFrames = 0;
             DamageInvincibilityFrames = 0;
             InvincibilityFrames = 0;
             MegaMushroomFrames = 0;
@@ -541,6 +598,10 @@ namespace Quantum {
             }
 
             if (!ignoreInvincibleStates && IsStarmanOrMega) {
+                return false;
+            }
+            if (IceShieldFrames > 0) {
+                // Ice Shield powerup
                 return false;
             }
 

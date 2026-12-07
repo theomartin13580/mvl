@@ -1,0 +1,171 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e7a1c3d5f9b24e6a8c0d2f4b6a8e1c57, type: 3}
+  m_Name: PowPowerup
+  m_EditorClassIdentifier: 
+  Identifier:
+    Path: QuantumUser/Resources/AssetObjects/Items/PowPowerup
+    Guid:
+      Value: 1048576000123456800
+  Prefab:
+    Id:
+      Value: 1311924226146521764
+  SpawnChance:
+    RawValue: 57344
+  AboveAverageBonus:
+    RawValue: -131072
+  BelowAverageBonus:
+    RawValue: 65536
+  BlockSpawnSoundEffect: 69
+  Flags: 23
+  MaxNumberOfItems: 0
+  CanSpawnAfterSeconds:
+    RawValue: 0
+  TranslationKey: coinitem.pow
+  CameraSpawnOffset:
+    X:
+      RawValue: 0
+    Y:
+      RawValue: 110100
+  MaxMatchingPowerStates: 0
+  MaxMatchingReserveState: 0
+  State: 17
+  SoundPlaysEverywhere: 0
+  SoundEffect: 16
+  ReserveSprite: {fileID: 21300000, guid: 77f8c6ab851d4f4696e88cf934b67e96, type: 3}
+  AvoidPlayers: 0
+  Speed:
+    RawValue: 0
+  BounceStrength:
+    RawValue: 0
+  TerminalVelocity:
+    RawValue: -524288
+  BumpedFromBelowVelocity:
+    RawValue: 360448
+  FollowAnimationCurve: 0
+  AnimationCurveX:
+    Samples: []
+    PreWrapMode: 0
+    PostWrapMode: 0
+    StartTime:
+      RawValue: 0
+    EndTime:
+      RawValue: 65536
+    Resolution: 32
+    OriginalPreWrapMode: 0
+    OriginalPostWrapMode: 0
+    Keys: []
+  AnimationCurveY:
+    Samples: []
+    PreWrapMode: 0
+    PostWrapMode: 0
+    StartTime:
+      RawValue: 0
+    EndTime:
+      RawValue: 65536
+    Resolution: 32
+    OriginalPreWrapMode: 0
+    OriginalPostWrapMode: 0
+    Keys: []
+  StatePriority: 2
+  ItemPriority: 2
+  EnterReserveIfOverridden: 1
+  Instant: 0
+  SfxOverrides: []
+  ProjectilePrototype:
+    Id:
+      Value: 0
+  UseCooldownFrames: 24
+  MaxActiveProjectiles: 0
+  ThrowSpeedX:
+    RawValue: 327680
+  ThrowSpeedY:
+    RawValue: 262144
+  BulletBillSpeedMultiplier:
+    RawValue: 131072
+  BulletBillLifetimeSeconds:
+    RawValue: 327680
+  SwingDurationFrames: 16
+  HitStartFrame: 3
+  HitEndFrame: 10
+  SwingCooldownFrames: 24
+  HitRange:
+    RawValue: 65536
+  HitHeight:
+    RawValue: 49152
+  BatLaunchSpeedX:
+    RawValue: 327680
+  BatLaunchSpeedY:
+    RawValue: 327680
+  BatStarsToDrop: 1
+  BounceJumpMultiplier:
+    RawValue: 75367
+  BounceLandingMultiplier:
+    RawValue: 58983
+  BounceGroundpoundMultiplier:
+    RawValue: 72090
+  BooDurationSeconds:
+    RawValue: 196608
+  BooCooldownSeconds:
+    RawValue: 524288
+  MagnetCoinRadius:
+    RawValue: 229376
+  MagnetStarRadius:
+    RawValue: 163840
+  MagnetCollectRadius:
+    RawValue: 98304
+  MagnetPullSpeed:
+    RawValue: 589824
+  SpinyBounceSpeed:
+    RawValue: 393216
+  PowRangeX:
+    RawValue: 655360
+  PowRangeY:
+    RawValue: 393216
+  PowLaunchSpeed:
+    RawValue: 393216
+  RedShellSeconds:
+    RawValue: 262144
+  CapeBoostSpeed:
+    RawValue: 425984
+  CapeGlideFallSpeed:
+    RawValue: 98304
+  CapeGlideSpeed:
+    RawValue: 327680
+  WarpCooldownSeconds:
+    RawValue: 983040
+  PipeCooldownSeconds:
+    RawValue: 196608
+  IceShieldSeconds:
+    RawValue: 131072
+  IceShieldCooldownSeconds:
+    RawValue: 524288
+  GoldCoinMinSpeed:
+    RawValue: 131072
+  GoldCoinFrames: 45
+  GoldCoinFramesUpgraded: 25
+  StickyBombSeconds:
+    RawValue: 196608
+  PiranhaSeconds:
+    RawValue: 524288
+  PiranhaCooldownSeconds:
+    RawValue: 131072
+  CloudSeconds:
+    RawValue: 98304
+  CloudUses: 3
+  CloudUsesUpgraded: 5
+  CloudJumpSpeed:
+    RawValue: 458752
+  FireSnakeMinSpeed:
+    RawValue: 196608
+  FireSnakeFrames: 14
+  FireSnakeFramesUpgraded: 8

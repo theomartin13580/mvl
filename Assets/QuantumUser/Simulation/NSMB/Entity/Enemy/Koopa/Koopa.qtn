@@ -13,4 +13,8 @@ component Koopa {
 	[ExcludeFromPrototype] bool IsKicked;
 	[ExcludeFromPrototype] ushort WakeupFrames;
 	[ExcludeFromPrototype] byte TurnaroundWaitFrames;
+
+	// Red shell powerup: chases this player while HomingFrames > 0, then breaks
+	[ExcludeFromPrototype] EntityRef HomingTarget;
+	[ExcludeFromPrototype] ushort HomingFrames;
 }

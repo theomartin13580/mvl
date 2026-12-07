@@ -1,0 +1,15 @@
+// "Triple T" gamemode: every player swings a baseball bat with the powerup button.
+
+component BatSwinger {
+	byte SwingFrames;     // frames since the swing started (0 = not swinging)
+	byte CooldownFrames;  // frames before the next swing is allowed
+	byte SwingDuration;   // length of the current swing, in frames (used by the view)
+	byte HitCount;
+	array<EntityRef>[10] Hits; // players already hit by the current swing
+}
+
+event BatSwung {
+	EntityRef Entity;
+	bool FacingRight;
+	int DurationFrames;
+}

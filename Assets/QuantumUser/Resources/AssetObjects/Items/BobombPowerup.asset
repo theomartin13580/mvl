@@ -1,0 +1,105 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e7a1c3d5f9b24e6a8c0d2f4b6a8e1c57, type: 3}
+  m_Name: BobombPowerup
+  m_EditorClassIdentifier: 
+  Identifier:
+    Path: QuantumUser/Resources/AssetObjects/Items/BobombPowerup
+    Guid:
+      Value: 1048576000123456792
+  Prefab:
+    Id:
+      Value: 1349886562877298654
+  SpawnChance:
+    RawValue: 57344
+  AboveAverageBonus:
+    RawValue: -131072
+  BelowAverageBonus:
+    RawValue: 65536
+  BlockSpawnSoundEffect: 69
+  Flags: 23
+  MaxNumberOfItems: 0
+  CanSpawnAfterSeconds:
+    RawValue: 0
+  TranslationKey: coinitem.bobomb
+  CameraSpawnOffset:
+    X:
+      RawValue: 0
+    Y:
+      RawValue: 110100
+  MaxMatchingPowerStates: 0
+  MaxMatchingReserveState: 0
+  State: 9
+  SoundPlaysEverywhere: 0
+  SoundEffect: 16
+  ReserveSprite: {fileID: 21300000, guid: a1c3e5f7092b4d6e8f1a3c5e7b9d0f21, type: 3}
+  AvoidPlayers: 0
+  Speed:
+    RawValue: 0
+  BounceStrength:
+    RawValue: 0
+  TerminalVelocity:
+    RawValue: -524288
+  BumpedFromBelowVelocity:
+    RawValue: 360448
+  FollowAnimationCurve: 0
+  AnimationCurveX:
+    Samples: []
+    PreWrapMode: 0
+    PostWrapMode: 0
+    StartTime:
+      RawValue: 0
+    EndTime:
+      RawValue: 65536
+    Resolution: 32
+    OriginalPreWrapMode: 0
+    OriginalPostWrapMode: 0
+    Keys: []
+  AnimationCurveY:
+    Samples: []
+    PreWrapMode: 0
+    PostWrapMode: 0
+    StartTime:
+      RawValue: 0
+    EndTime:
+      RawValue: 65536
+    Resolution: 32
+    OriginalPreWrapMode: 0
+    OriginalPostWrapMode: 0
+    Keys: []
+  StatePriority: 2
+  ItemPriority: 2
+  EnterReserveIfOverridden: 1
+  Instant: 0
+  SfxOverrides: []
+  ProjectilePrototype:
+    Id:
+      Value: 1416226096290300185
+  UseCooldownFrames: 40
+  MaxActiveProjectiles: 2
+  ThrowSpeedX:
+    RawValue: 327680
+  ThrowSpeedY:
+    RawValue: 262144
+  SwingDurationFrames: 16
+  HitStartFrame: 3
+  HitEndFrame: 10
+  SwingCooldownFrames: 24
+  HitRange:
+    RawValue: 65536
+  HitHeight:
+    RawValue: 49152
+  BatLaunchSpeedX:
+    RawValue: 327680
+  BatLaunchSpeedY:
+    RawValue: 327680
+  BatStarsToDrop: 1

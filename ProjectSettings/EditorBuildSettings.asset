@@ -59,6 +59,15 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Levels/triple_T.unity
     guid: be00b239eae35104d8183f6f6124db1a
+  - enabled: 1
+    path: Assets/Scenes/Levels/bomb-bomb-battlefield.unity
+    guid: 44d918ffc030f604c9e25d2684a34b1c
+  - enabled: 1
+    path: Assets/Scenes/Levels/arena.unity
+    guid: 260c15373d563e44aa686d49b8d6af48
+  - enabled: 1
+    path: Assets/Scenes/Levels/lava.unity
+    guid: ce8267d8e6b20844586310f27fe9a4cb
   m_configObjects:
     com.unity.addressableassets: {fileID: 11400000, guid: 089c0b7845b45284db115d78b78a26c4,
       type: 2}

@@ -1,0 +1,10 @@
+// Hot Potato ("Patate chaude") gamemode events, used by the view (timer above the head, explosion effect).
+
+event HotPotatoPassed {
+	EntityRef From;
+	EntityRef To;
+}
+
+event HotPotatoExploded {
+	EntityRef Entity;
+}

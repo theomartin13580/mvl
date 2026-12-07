@@ -1,0 +1,6 @@
+// More custom powerups (see MorePowerups.cs): played by the view (sound / particles)
+event MorePowerupUsed {
+	EntityRef Entity;
+	PowerupState Power;
+	FPVector2 Position;
+}

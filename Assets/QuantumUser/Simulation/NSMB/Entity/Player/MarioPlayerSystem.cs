@@ -94,8 +94,8 @@ namespace Quantum {
 
             HandleKnockback(f, ref filter);
 
-            if (mario->IsInKnockback) {
-                // No inputs allowed in knockback.
+            if (mario->IsInKnockback || mario->IceShieldFrames > 0) {
+                // No inputs allowed in knockback (or frozen in the Ice Shield powerup).
                 filter.Inputs = default;
             }
 
@@ -194,7 +194,7 @@ namespace Quantum {
             bool run = (inputs.Sprint.IsDown || mega || mario->IsPropellerFlying) && (mega || !mario->IsSpinnerFlying);
             int maxStage;
             if (swimming) {
-                if (mario->CurrentPowerupState == PowerupState.BlueShell) {
+                if (mario->HasPowerup(PowerupState.BlueShell)) {
                     maxStage = physics.SwimShellMaxVelocity.Length - 1;
                 } else {
                     maxStage = physics.SwimMaxVelocity.Length - 1;
@@ -210,9 +210,9 @@ namespace Quantum {
             FP[] maxArray = physics.WalkMaxVelocity;
             if (swimming) {
                 if (physicsObject->IsTouchingGround) {
-                    maxArray = mario->CurrentPowerupState == PowerupState.BlueShell ? physics.SwimWalkShellMaxVelocity : physics.SwimWalkMaxVelocity;
+                    maxArray = mario->HasPowerup(PowerupState.BlueShell) ? physics.SwimWalkShellMaxVelocity : physics.SwimWalkMaxVelocity;
                 } else {
-                    maxArray = mario->CurrentPowerupState == PowerupState.BlueShell ? physics.SwimShellMaxVelocity : physics.SwimMaxVelocity;
+                    maxArray = mario->HasPowerup(PowerupState.BlueShell) ? physics.SwimShellMaxVelocity : physics.SwimMaxVelocity;
                 }
             }
             // maxStage may have been computed from a longer array than the one we use (e.g. swimming while
@@ -223,9 +223,9 @@ namespace Quantum {
             FP acc;
             if (swimming) {
                 if (physicsObject->IsTouchingGround) {
-                    acc = mario->CurrentPowerupState == PowerupState.BlueShell ? physics.SwimWalkShellAcceleration[stage] : physics.SwimWalkAcceleration[stage];
+                    acc = mario->HasPowerup(PowerupState.BlueShell) ? physics.SwimWalkShellAcceleration[stage] : physics.SwimWalkAcceleration[stage];
                 } else {
-                    acc = mario->CurrentPowerupState == PowerupState.BlueShell ? physics.SwimShellAcceleration[stage] : physics.SwimAcceleration[stage];
+                    acc = mario->HasPowerup(PowerupState.BlueShell) ? physics.SwimShellAcceleration[stage] : physics.SwimAcceleration[stage];
                 }
             } else if (physicsObject->IsOnSlipperyGround) {
                 acc = physics.WalkIceAcceleration[stage];
@@ -256,7 +256,7 @@ namespace Quantum {
                 physicsObject->Velocity.X += (physics.FastTurnaroundAcceleration * (mario->FacingRight ? -1 : 1) * f.DeltaTime);
 
             } else if ((inputs.Left ^ inputs.Right)
-                       && (!mario->IsCrouching || (mario->IsCrouching && !physicsObject->IsTouchingGround && mario->CurrentPowerupState != PowerupState.BlueShell))
+                       && (!mario->IsCrouching || (mario->IsCrouching && !physicsObject->IsTouchingGround && !mario->HasPowerup(PowerupState.BlueShell)))
                        && !mario->IsInKnockback
                        && !mario->IsSliding) {
 
@@ -394,14 +394,14 @@ namespace Quantum {
                 // only allow Blue Shell sliding if and only if
                 // Mario has the Blue Shell PowerUP, is touching the ground, is "run" (which means sprint is down),
                 // not holding, above or equal to the Blue Shell's speed, has velocity in the right direction (i.e positive and facing right)
-                mario->IsInShell |= mario->CurrentPowerupState == PowerupState.BlueShell && physicsObject->IsTouchingGround
+                mario->IsInShell |= mario->HasPowerup(PowerupState.BlueShell) && physicsObject->IsTouchingGround
                                     && run && !mario->HeldEntity.IsValid
                                     && FPMath.Abs(physicsObject->Velocity.X) >= physics.WalkMaxVelocity[physics.RunSpeedStage] * physics.WalkBlueShellMultiplier[physics.ShellNormalStage]
                                     && (physicsObject->Velocity.X > 0) == mario->FacingRight;
             }
 
             // ignore when blue shell, allowing Mario to both "crouch" while sliding
-            if (mario->CurrentPowerupState != PowerupState.BlueShell) {
+            if (!mario->HasPowerup(PowerupState.BlueShell)) {
                 mario->IsCrouching &= !mario->IsSliding;
             }
             /*
@@ -453,7 +453,8 @@ namespace Quantum {
                 mario->CoyoteTimeFrames = physics.CoyoteTimeFrames;
             }
 
-            if (!physicsObject->WasTouchingGround && physicsObject->IsTouchingGround) {
+            bool landedThisFrame = !physicsObject->WasTouchingGround && physicsObject->IsTouchingGround;
+            if (landedThisFrame) {
                 // Landed Frame
                 mario->LandedFrame = f.Number;
                 if (mario->JumpState == JumpState.TripleJump && (!inputs.Left.IsDown && !inputs.Right.IsDown)) {
@@ -475,6 +476,20 @@ namespace Quantum {
             // Bouncy tiles: landing on one launches the player like an enemy stomp bounce.
             FP tileBounceVelocity = GetGroundBounceVelocity(f, physicsObject);
             if (tileBounceVelocity > 0) {
+                mario->DoEntityBounce = true;
+            }
+
+            // Bounce powerup: landing while holding jump (or from a ground pound) bounces you up, like a bouncy tile.
+            SpecialPowerupAsset bounceAsset = null;
+            if (mario->HasPowerup(PowerupState.BouncePower)) {
+                bounceAsset = QuantumUtils.FindPowerupAsset(f, PowerupState.BouncePower) as SpecialPowerupAsset;
+            }
+            if (bounceAsset != null && tileBounceVelocity <= 0 && landedThisFrame
+                && !physicsObject->IsUnderwater && !inputs.Down.IsDown && !mario->IsInShell && !mario->IsInKnockback
+                && (inputs.Jump.IsDown || wasGroundpoundActive)) {
+                // (the bouncy tile code below gives x1.5 more when jump is held)
+                tileBounceVelocity = physics.JumpVelocity * (wasGroundpoundActive ? bounceAsset.BounceGroundpoundMultiplier : bounceAsset.BounceLandingMultiplier)
+                    * PowerupFusion.UpgradeFactor(mario, PowerupState.BouncePower, FP._1_20); // "Upgrade powerups": higher bounces
                 mario->DoEntityBounce = true;
             }
 
@@ -589,6 +604,11 @@ namespace Quantum {
                 // Holding jump while landing on a bouncy tile gives a bigger launch.
                 FP bounce = inputs.Jump.IsDown ? tileBounceVelocity * FP._1_50 : tileBounceVelocity;
                 newY = FPMath.Max(newY, bounce);
+            }
+
+            if (bounceAsset != null && tileBounceVelocity <= 0) {
+                // Bounce powerup: every jump is higher
+                newY *= bounceAsset.BounceJumpMultiplier;
             }
 
             physicsObject->Velocity.Y = newY;
@@ -895,7 +915,7 @@ namespace Quantum {
             }
 
             // Can't crouch while sliding, flying, or mega.
-            if ((mario->IsSliding && mario->CurrentPowerupState != PowerupState.BlueShell) || mario->IsPropellerFlying || mario->IsSpinnerFlying || mario->IsInKnockback || mario->CurrentPowerupState == PowerupState.MegaMushroom
+            if ((mario->IsSliding && !mario->HasPowerup(PowerupState.BlueShell)) || mario->IsPropellerFlying || mario->IsSpinnerFlying || mario->IsInKnockback || mario->CurrentPowerupState == PowerupState.MegaMushroom
                 || mario->IsWallsliding) {
                 mario->IsCrouching = false;
                 return;
@@ -914,9 +934,9 @@ namespace Quantum {
                     (mario->IsCrouching && !f.IsPlayerVerifiedOrLocal(mario->PlayerRef)) // Fixes mispredicted uncrouching
                     || (inputs.Down.IsDown && mario->IsStuckInBlock) // allow Mario to crouch while in a block
                         // this disables crouching when Mario is hip dropping or while he's sliding while not in a Blue Shell
-                    || (physicsObject->IsTouchingGround && inputs.Down.IsDown && (!mario->IsGroundpounding && !mario->IsSliding || mario->CurrentPowerupState == PowerupState.BlueShell))
+                    || (physicsObject->IsTouchingGround && inputs.Down.IsDown && (!mario->IsGroundpounding && !mario->IsSliding || mario->HasPowerup(PowerupState.BlueShell)))
                         // if Mario is not touching the ground, freeze him in the crouch if he's GOing UP (and not in blue shell), if he holds down then Mario remains in crouch, also disables crouch while underwater and not touching ground
-                    || (!physicsObject->IsTouchingGround && (inputs.Down.IsDown || (physicsObject->Velocity.Y > 0 && mario->CurrentPowerupState != PowerupState.BlueShell)) && mario->IsCrouching && !physicsObject->IsUnderwater)
+                    || (!physicsObject->IsTouchingGround && (inputs.Down.IsDown || (physicsObject->Velocity.Y > 0 && !mario->HasPowerup(PowerupState.BlueShell))) && mario->IsCrouching && !physicsObject->IsUnderwater)
                 /* || (mario->IsCrouching && ForceCrouchCheck(f, ref filter, physics)) */
                 )
                 && !mario->HeldEntity.IsValid
@@ -1135,7 +1155,7 @@ namespace Quantum {
 
             if (!mario->IsGroundpoundActive && physicsObject->IsOnSlideableGround && !mario->IsInShell && FPMath.Abs(physicsObject->FloorAngle) >= physics.SlideMinimumAngle) {
                 mario->IsGroundpounding = false;
-                if (mario->CurrentPowerupState == PowerupState.BlueShell && inputs.Sprint.IsDown) {
+                if (mario->HasPowerup(PowerupState.BlueShell) && inputs.Sprint.IsDown) {
                     mario->IsInShell = true;
                     mario->ShellSpeedStage = physics.ShellFastSlopeStage;
                     mario->FacingRight = FPMath.Sign(physicsObject->FloorAngle) == 1;
@@ -1195,7 +1215,7 @@ namespace Quantum {
             using var profilerScope = HostProfiler.Start("MarioPlayerSystem.HandleBlueShell");
             var mario = filter.MarioPlayer;
 
-            if (mario->CurrentPowerupState != PowerupState.BlueShell) {
+            if (!mario->HasPowerup(PowerupState.BlueShell)) {
                 mario->IsInShell = false;
                 return;
             }
@@ -1487,10 +1507,12 @@ namespace Quantum {
             if (mario->IsPropellerFlying) {
                 if (!QuantumUtils.Decrement(ref mario->PropellerLaunchFrames)) {
                     FP remainingTime = (FP) mario->PropellerLaunchFrames / 60;
+                    // "Upgrade powerups": higher propeller launch
+                    FP launchVelocity = physics.PropellerLaunchVelocity * PowerupFusion.UpgradeFactor(mario, PowerupState.PropellerMushroom, FP._1_33);
                     if (mario->PropellerLaunchFrames > 52) {
-                        physicsObject->Velocity.Y = physics.PropellerLaunchVelocity;
+                        physicsObject->Velocity.Y = launchVelocity;
                     } else {
-                        FP targetVelocity = physics.PropellerLaunchVelocity - (remainingTime < Constants._0_40 ? (1 - (remainingTime * Constants._2_50)) * physics.PropellerLaunchVelocity : 0);
+                        FP targetVelocity = launchVelocity - (remainingTime < Constants._0_40 ? (1 - (remainingTime * Constants._2_50)) * launchVelocity : 0);
                         physicsObject->Velocity.Y = FPMath.Min(physicsObject->Velocity.Y + (24 * f.DeltaTime), targetVelocity);
                     }
                 } else {
@@ -1507,14 +1529,28 @@ namespace Quantum {
                 }
             }
 
-            PowerupState state = mario->CurrentPowerupState;
             if (mario->MegaMushroomStartFrames > 0 || mario->TauntFrames > 0) {
                 return;
             }
 
-            if (!(inputs.PowerupAction.WasPressed
-                || (state == PowerupState.PropellerMushroom && inputs.PropellerPowerupAction.WasPressed && !physicsObject->IsTouchingGround && !mario->IsWallsliding)
-                || ((state == PowerupState.FireFlower || state == PowerupState.IceFlower || state == PowerupState.HammerSuit) && inputs.FireballPowerupAction.WasPressed))) {
+            // With the "Fuse powerups" rule, a player can have a projectile ability and the propeller at once:
+            // dedicated buttons pick one; the main powerup button uses the propeller in the air, projectiles on the ground.
+            PowerupState projectileState = PowerupFusion.GetProjectileAbility(mario);
+            bool hasPropeller = mario->HasPowerup(PowerupState.PropellerMushroom);
+            PowerupState action = PowerupState.NoPowerup;
+            if (hasPropeller && inputs.PropellerPowerupAction.WasPressed && !physicsObject->IsTouchingGround && !mario->IsWallsliding) {
+                action = PowerupState.PropellerMushroom;
+            } else if (projectileState != PowerupState.NoPowerup && inputs.FireballPowerupAction.WasPressed) {
+                action = projectileState;
+            } else if (inputs.PowerupAction.WasPressed
+                && !PowerupFusion.ButtonTakenByOther(mario, hasPropeller ? PowerupState.PropellerMushroom : projectileState, inputs)) {
+                if (hasPropeller && (projectileState == PowerupState.NoPowerup || !physicsObject->IsTouchingGround)) {
+                    action = PowerupState.PropellerMushroom;
+                } else {
+                    action = projectileState;
+                }
+            }
+            if (action == PowerupState.NoPowerup) {
                 return;
             }
 
@@ -1523,7 +1559,7 @@ namespace Quantum {
                 return;
             }
 
-            switch (mario->CurrentPowerupState) {
+            switch (action) {
             case PowerupState.IceFlower:
             case PowerupState.FireFlower:
             case PowerupState.HammerSuit: {
@@ -1534,14 +1570,16 @@ namespace Quantum {
                 }
 
                 byte activeProjectiles = mario->CurrentProjectiles;
-                if (activeProjectiles >= physics.MaxProjecitles) {
+                // "Upgrade powerups": twice the projectiles (4 fireballs instead of 2...)
+                int projectileMultiplier = mario->IsUpgraded(action) ? 2 : 1;
+                if (activeProjectiles >= physics.MaxProjecitles * projectileMultiplier) {
                     return;
                 }
 
-                if (activeProjectiles < 2) {
+                if (activeProjectiles < 2 * projectileMultiplier) {
                     // Always allow if < 2
                     mario->CurrentVolley = (byte) (activeProjectiles + 1);
-                } else if (mario->CurrentVolley < physics.ProjectileVolleySize) {
+                } else if (mario->CurrentVolley < physics.ProjectileVolleySize * projectileMultiplier) {
                     // Allow in this volley
                     mario->CurrentVolley++;
                 } else {
@@ -1554,10 +1592,10 @@ namespace Quantum {
                 mario->ProjectileVolleyFrames = physics.ProjectileVolleyFrames;
 
                 Projectile* projectile;
-                if (mario->CurrentPowerupState == PowerupState.HammerSuit) {
+                if (action == PowerupState.HammerSuit) {
                     projectile = ShootHammerProjectile(f, ref filter, physics);
                 } else {
-                    projectile = ShootNormalProjectile(f, ref filter, physics);
+                    projectile = ShootNormalProjectile(f, ref filter, physics, action == PowerupState.IceFlower);
                 }
                 f.Events.MarioPlayerShotProjectile(filter.Entity, *projectile);
 
@@ -1638,13 +1676,13 @@ namespace Quantum {
         }
 
 
-        private Projectile* ShootNormalProjectile(Frame f, ref Filter filter, MarioPlayerPhysicsInfo physics) {
+        private Projectile* ShootNormalProjectile(Frame f, ref Filter filter, MarioPlayerPhysicsInfo physics, bool ice) {
             var mario = filter.MarioPlayer;
             var physicsObject = filter.PhysicsObject;
 
             FPVector2 spawnPos = filter.Transform->Position + new FPVector2(mario->FacingRight ? FP._0_25 : -FP._0_25, Constants._0_35);
 
-            EntityRef newEntity = f.Create(mario->CurrentPowerupState == PowerupState.IceFlower
+            EntityRef newEntity = f.Create(ice
                 ? f.SimulationConfig.IceballPrototype
                 : f.SimulationConfig.FireballPrototype);
 
@@ -1734,7 +1772,7 @@ namespace Quantum {
             var mario = filter.MarioPlayer;
             var physicsObject = filter.PhysicsObject;
             bool validFloorAngle = FPMath.Abs(physicsObject->FloorAngle) >= physics.SlideMinimumAngle;
-            bool blueShell = mario->CurrentPowerupState == PowerupState.BlueShell;
+            bool blueShell = mario->HasPowerup(PowerupState.BlueShell);
             bool movingFastEnough = (physicsObject->Velocity.X > 0) == (FPMath.Sign(physicsObject->FloorAngle) == 1) && FPMath.Abs(physicsObject->Velocity.X) >= physics.WalkMaxVelocity[physics.RunSpeedStage]; // Blue Shell top speed
 
             if (!blueShell) {
@@ -1751,7 +1789,7 @@ namespace Quantum {
                 && (mario->IsCrouching || inputs.Down.IsDown)
                 && !mario->IsInShell /* && mario->CurrentPowerupState != PowerupState.MegaMushroom*/
                 && !physicsObject->IsUnderwater
-                && mario->CurrentPowerupState != PowerupState.HammerSuit) { //Hammer Can't Slide, But Can gp To Slide (Weird Interaction But Works)
+                && !mario->HasPowerup(PowerupState.HammerSuit)) { //Hammer Can't Slide, But Can gp To Slide (Weird Interaction But Works)
 
                 // put Mario in Blue Shell if he's moving fast enough
                 if (blueShell && movingFastEnough && inputs.Sprint.IsDown) {
@@ -1897,6 +1935,10 @@ namespace Quantum {
             FPVector2 newExtents = new(Constants._0_1875, newHeight / 2);
             if (mario->CurrentPowerupState == PowerupState.MiniMushroom) {
                 newExtents /= 2;
+                if (mario->IsUpgraded(PowerupState.MiniMushroom)) {
+                    // "Upgrade powerups": even smaller Mini (x0.6, same as the model, see MarioPlayerAnimator.UpgradedMiniScale)
+                    newExtents *= FP._0_50 + FP._0_10;
+                }
             }
 
             FP megaPercentage = 0;
@@ -2145,7 +2187,12 @@ namespace Quantum {
                 return EntityRef.None;
             }
             if (!prefab.IsValid) {
-                prefab = gamemode.GetRandomItem(f, mario, fromBlock).Prefab;
+                // null when every item is disabled in the room item checkboxes
+                CoinItemAsset item = gamemode.GetRandomItem(f, mario, fromBlock);
+                if (item == null || !item.Prefab.IsValid) {
+                    return EntityRef.None;
+                }
+                prefab = item.Prefab;
             }
 
             EntityRef newEntity = f.Create(prefab);
@@ -2199,6 +2246,10 @@ namespace Quantum {
 
             var projectile = f.Unsafe.GetPointer<Projectile>(projectileEntity);
             if (projectile->Owner == marioEntity) {
+                return;
+            }
+            if (ExtraPowerups.IsGhost(f.Unsafe.GetPointer<MarioPlayer>(marioEntity))) {
+                // Boo powerup: projectiles go through ghosts
                 return;
             }
 
@@ -2277,6 +2328,11 @@ namespace Quantum {
 
             // Or players that are stuck
             if (marioA->IsStuckInBlock || marioB->IsStuckInBlock) {
+                return;
+            }
+
+            // Boo powerup: ghosts go through other players
+            if (ExtraPowerups.IsGhost(marioA) || ExtraPowerups.IsGhost(marioB)) {
                 return;
             }
 
@@ -2688,6 +2744,15 @@ namespace Quantum {
             f.Events.MarioPlayerBlueShellStomped(defender);
         }
 
+        /// <summary>
+        /// "Stomp removes a powerup" room rule: being jumped on by an opponent (not a teammate) costs one bonus.
+        /// </summary>
+        private static void StompRemovesPowerup(Frame f, EntityRef defender, MarioPlayer* defenderMario, EntityRef attacker, bool hit) {
+            if (hit && f.Global->Rules.StompRemovesPowerup) {
+                PowerupFusion.LoseOneBonus(f, defender, defenderMario, attacker);
+            }
+        }
+
         private static void MarioMarioStomp(Frame f, EntityRef attacker, EntityRef defender, bool fromRight, bool dropStars, FPVector2 avgPosition) {
             var attackerMario = f.Unsafe.GetPointer<MarioPlayer>(attacker);
             var defenderMario = f.Unsafe.GetPointer<MarioPlayer>(defender);
@@ -2697,11 +2762,32 @@ namespace Quantum {
             attackerMario->DoEntityBounce = defenderMario->CurrentPowerupState != PowerupState.MiniMushroom && !attackerMario->IsGroundpounding && !attackerMario->IsDrilling;
             bool groundpounded = attackerMario->IsGroundpoundActive || attackerMario->IsDrilling;
 
+            // Spiny powerup: stomping a spiny player hurts you
+            if (ExtraPowerups.TrySpinyStomp(f, attacker, attackerMario, defender, defenderMario, dropStars, avgPosition)) {
+                return;
+            }
+            // Sticky Bomb powerup: the stomp also sticks a bomb on the victim
+            if (dropStars) {
+                MorePowerups.TryStickBomb(f, attacker, attackerMario, defender, defenderMario);
+            }
+
+            if (groundpounded && dropStars && attackerMario->HasPowerup(PowerupState.BblPower)
+                && !defenderMario->IsDead && !defenderMario->IsStarmanOrMega) {
+                // BBL powerup: a ground pound on an opponent's head is lethal.
+                defenderMario->Death(f, defender, false, true, attacker);
+                f.Events.PlayKnockbackEffect(defender, attacker, KnockbackStrength.Groundpound, avgPosition, true);
+                attackerMario->IsGroundpounding = false;
+                attackerMario->DoEntityBounce = true;
+                attackerMario->ForceJumpTimer = 8;
+                return;
+            }
+
             if (attackerMario->CurrentPowerupState == PowerupState.MiniMushroom && defenderMario->CurrentPowerupState != PowerupState.MiniMushroom) {
                 // Attacker is mini, they arent. special rules.
                 if (groundpounded) {
                     bool dealtKnockback = defenderMario->DoKnockback(f, defender, !fromRight, dropStars ? 3 : 0, KnockbackStrength.Groundpound, attacker);
                     f.Events.PlayKnockbackEffect(defender, attacker, KnockbackStrength.Groundpound, avgPosition, dealtKnockback);
+                    StompRemovesPowerup(f, defender, defenderMario, attacker, dealtKnockback && dropStars);
                     attackerMario->IsGroundpounding = false;
                     attackerMario->DoEntityBounce = true;
                     if (!attackerMario->IsSpinnerFlying && !attackerMario->IsPropellerFlying) {
@@ -2724,12 +2810,13 @@ namespace Quantum {
                 KnockbackStrength strength = dropStars ? KnockbackStrength.Groundpound : KnockbackStrength.Normal;
                 bool didKnockback = defenderMario->DoKnockback(f, defender, !fromRight, dropStars ? 1 : 0, strength, attacker);
                 attackerMario->DoEntityBounce = false; // no bounce
+                StompRemovesPowerup(f, defender, defenderMario, attacker, didKnockback && dropStars);
 
                 // don't play the particles
                 if (didKnockback) {
                     f.Events.PlayKnockbackEffect(defender, attacker, strength, avgPosition, didKnockback);
                 }
-            } else if (defenderMario->CurrentPowerupState == PowerupState.HammerSuit && defenderPhysicsObject->IsTouchingGround && defenderMario->IsCrouching && !groundpounded) {
+            } else if (defenderMario->HasPowerup(PowerupState.HammerSuit) && defenderPhysicsObject->IsTouchingGround && defenderMario->IsCrouching && !groundpounded) {
                 // Bounce
                 var attackerPhysicsObject = f.Unsafe.GetPointer<PhysicsObject>(attacker);
                 if (FPMath.Abs(attackerPhysicsObject->Velocity.X) < 2) {
@@ -2757,6 +2844,7 @@ namespace Quantum {
                     }
                     KnockbackStrength strength = groundpounded ? KnockbackStrength.Groundpound : KnockbackStrength.Normal;
                     bool dealtKnockback = defenderMario->DoKnockback(f, defender, !fromRight, dropStars ? (groundpounded ? 3 : 1) : 0, strength, attacker);
+                    StompRemovesPowerup(f, defender, defenderMario, attacker, dealtKnockback && dropStars);
                     if (dealtKnockback || !groundpounded) {
                         f.Events.PlayKnockbackEffect(defender, attacker, strength, avgPosition, dealtKnockback);
                     }

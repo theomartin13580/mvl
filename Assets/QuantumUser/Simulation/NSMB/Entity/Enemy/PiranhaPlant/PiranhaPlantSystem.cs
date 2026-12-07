@@ -30,6 +30,10 @@ namespace Quantum {
             var enemy = filter.Enemy;
             var freezable = filter.Freezable;
 
+            if (piranhaPlant->Owner != EntityRef.None && !MorePowerups.UpdatePlantedPiranha(f, filter.Entity, piranhaPlant, enemy)) {
+                // Piranha powerup: planted by a player, always biting, removed after a while
+                return;
+            }
             if (!enemy->IsAlive
                 || freezable->IsFrozen(f)) {
                 return;
@@ -93,6 +97,12 @@ namespace Quantum {
         public void OnPiranhaPlantMarioInteraction(Frame f, EntityRef piranhaPlantEntity, EntityRef marioEntity) {
             var mario = f.Unsafe.GetPointer<MarioPlayer>(marioEntity);
             var marioPhysicsObject = f.Unsafe.GetPointer<PhysicsObject>(marioEntity);
+            var plant = f.Unsafe.GetPointer<PiranhaPlant>(piranhaPlantEntity);
+            if (plant->Owner == marioEntity || (plant->Owner != EntityRef.None && f.Unsafe.TryGetPointer(plant->Owner, out MarioPlayer* owner)
+                && !mario->CheckTeamAttack(f, plant->Owner, out _))) {
+                // Piranha powerup: never bites its owner (or their team)
+                return;
+            }
 
             if (mario->InstakillsEnemies(marioPhysicsObject, false)) {
                 var piranhaPlant = f.Unsafe.GetPointer<PiranhaPlant>(piranhaPlantEntity);

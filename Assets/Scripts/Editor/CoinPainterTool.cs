@@ -28,6 +28,12 @@ public static class CoinPainterTool {
     [MenuItem(MenuPath)]
     private static void Toggle() {
         Enabled = !Enabled;
+        if (Enabled) {
+            EditorPrefs.SetBool("MvLO.LiquidPainter.Enabled", false);
+            // Both brushes use the left click: only one at a time.
+            EditorPrefs.SetBool("MvLO.BreakablePainter.Enabled", false);
+            EditorPrefs.SetBool("MvLO.DonutPainter.Enabled", false);
+        }
         SceneView.RepaintAll();
     }
 

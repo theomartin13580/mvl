@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e8f1a6c2b9d4f07a5c4e2d8b1f69a31, type: 3}
+  m_Name: HotPotatoGamemode
+  m_EditorClassIdentifier:
+  Identifier:
+    Path: QuantumUser/Resources/AssetObjects/Gamemodes/HotPotatoGamemode
+    Guid:
+      Value: 1048576000123456790
+  NamePrefix: '<sprite name=room_timer> '
+  TranslationKey: gamemode.hotpotato
+  DescriptionTranslationKey: gamemode.hotpotato.description
+  DiscordRpcKey: gamemode-hotpotato
+  ObjectiveSymbolPrefix:
+  AllCoinItems: []
+  FallbackCoinItem:
+    Id:
+      Value: 390055422968795145
+  LooseCoinPrototype:
+    Id:
+      Value: 1464681621458001613
+  Order: 220
+  DisableItems: 1
+  RequiresLives: 1
+  DefaultRules:
+    Stage:
+      Id:
+        Value: 438935048561577377
+    ChooseMode:
+      Value: 0
+    RandomDisabledStages: []
+    Gamemode:
+      Id:
+        Value: 1048576000123456790
+    StarsToWin: 0
+    CoinsForPowerup: 8
+    Lives: 3
+    TimerMinutes: 0
+    TeamsEnabled:
+      Value: 0
+    CustomPowerupsEnabled:
+      Value: 0
+    DrawOnTimeUp:
+      Value: 0
+    TeamAttack:
+      Value: 1
+    StarFountain: 0
+    CoinDeathPenalty: 0
+    BlockRefreshSeconds: 0
+    BombKnockbackPercent: 100
+    HotPotatoSeconds: 60
+    CoinItemCustomSpawnWeights: []
+  PassCooldownFrames: 60
+  NewCarrierDelayFrames: 120
+  ResetTimerOnPass: 0
+  TouchMargin:
+    RawValue: 3276

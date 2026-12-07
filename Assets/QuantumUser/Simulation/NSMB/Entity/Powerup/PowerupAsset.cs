@@ -48,7 +48,7 @@ public unsafe class PowerupAsset : CoinItemAsset, ISoundOverrideProvider {
         int playersWithPower = 0;
         foreach ((_, var otherPlayer) in f.Unsafe.GetComponentBlockIterator<MarioPlayer>()) {
             // check if another player matches the powerUP state
-            if (otherPlayer->CurrentPowerupState == State) {
+            if (otherPlayer->HasPowerup(State)) {
                 playersWithPower++;
             }
         }
@@ -94,6 +94,14 @@ public unsafe class PowerupAsset : CoinItemAsset, ISoundOverrideProvider {
     public virtual unsafe PowerupReserveResult Collect(Frame f, EntityRef marioEntity) {
         var mario = f.Unsafe.GetPointer<MarioPlayer>(marioEntity);
 
+        if (f.Global->Rules.UpgradePowerups && TryUpgrade(f, marioEntity, mario, out PowerupReserveResult upgradeResult)) {
+            return upgradeResult;
+        }
+
+        if (PowerupFusion.IsEnabled(f) && TryCollectFused(f, marioEntity, mario, out PowerupReserveResult fusedResult)) {
+            return fusedResult;
+        }
+
         // Reserve if it's the same item
         if (mario->CurrentPowerupState == State) {
             mario->SetReserveItem(f, this);
@@ -132,6 +140,108 @@ public unsafe class PowerupAsset : CoinItemAsset, ISoundOverrideProvider {
         } else {
             return PowerupReserveResult.CollectNewIgnoreOld;
         }
+    }
+
+    /// <summary>
+    /// "Fuse powerups" rule, see PowerupFusion. Returns false to use the normal rules.
+    /// </summary>
+    private unsafe bool TryCollectFused(Frame f, EntityRef marioEntity, MarioPlayer* mario, out PowerupReserveResult result) {
+        result = default;
+        PowerupState current = mario->CurrentPowerupState;
+
+        if (State == current || State == mario->FusedPowerup) {
+            // Already have it: reserve
+            mario->SetReserveItem(f, this);
+            result = PowerupReserveResult.KeepOldReserveNew;
+            return true;
+        }
+
+        bool reservedOld = false;
+        if (current == PowerupState.MegaMushroom) {
+            if (!PowerupFusion.IsAbility(State)) {
+                return false;
+            }
+            // Ability while Mega: fused with the Mega (works now if it can, e.g. the Bat; otherwise after the Mega)
+            reservedOld = ReserveFused(f, mario);
+            OnCollected(f, marioEntity);
+            mario->FusedPowerup = State;
+
+        } else if (PowerupFusion.IsAbility(State)
+            && (current == PowerupState.MiniMushroom || PowerupFusion.IsAbility(current))) {
+            // New ability on top of the current state (Mini + ability, or two abilities)
+            reservedOld = ReserveFused(f, mario);
+            OnCollected(f, marioEntity);
+            mario->FusedPowerup = State;
+
+        } else if (State == PowerupState.MiniMushroom && PowerupFusion.IsAbility(current)) {
+            // Become mini, keep the ability
+            reservedOld = ReserveFused(f, mario);
+            OnCollected(f, marioEntity);
+            mario->FusedPowerup = current;
+            mario->PreviousPowerupState = current;
+            mario->CurrentPowerupState = State;
+            mario->IsPropellerFlying = false;
+            mario->IsInShell = false;
+            if (!Instant) {
+                mario->QueuePowerupAnim(f, marioEntity, mario->PreviousPowerupState, mario->CurrentPowerupState, false, this);
+            }
+
+        } else if (State == PowerupState.MegaMushroom && PowerupFusion.IsAbility(current)) {
+            // Mega + ability: the ability is kept (fused) during the Mega Mushroom instead of going to the reserve
+            // (Bat, BBL, fire... keep working, see PowerupFusion.IsActiveDuringMega), and comes back as the main
+            // power when the Mega ends (Mushroom + fused ability -> ability, see PowerupFusion.Normalize).
+            reservedOld = ReserveFused(f, mario);
+            mario->FusedPowerup = current;
+            OnCollected(f, marioEntity);
+            mario->PreviousPowerupState = current;
+            mario->CurrentPowerupState = State;
+            mario->IsPropellerFlying = false;
+            mario->UsedPropellerThisJump = false;
+            mario->IsDrilling &= mario->IsSpinnerFlying;
+            mario->PropellerLaunchFrames = 0;
+            mario->IsInShell = false;
+            if (!Instant) {
+                mario->QueuePowerupAnim(f, marioEntity, mario->PreviousPowerupState, mario->CurrentPowerupState, false, this);
+            }
+
+        } else {
+            return false;
+        }
+
+        result = reservedOld ? PowerupReserveResult.CollectNewReserveOld : PowerupReserveResult.CollectNewIgnoreOld;
+        return true;
+    }
+
+    /// <summary>
+    /// "Upgrade powerups" rule: collecting a power you already have (main or fused) upgrades it.
+    /// </summary>
+    private unsafe bool TryUpgrade(Frame f, EntityRef marioEntity, MarioPlayer* mario, out PowerupReserveResult result) {
+        result = default;
+        if (!PowerupFusion.IsUpgradable(State) || mario->UpgradedPowerup == State
+            || (mario->CurrentPowerupState != State && mario->FusedPowerup != State)) {
+            return false;
+        }
+        OnCollected(f, marioEntity);
+        mario->UpgradedPowerup = State;
+        // small "power up" flash: same state -> same state
+        if (!Instant) {
+            mario->QueuePowerupAnim(f, marioEntity, mario->CurrentPowerupState, mario->CurrentPowerupState, false, this);
+        }
+        result = PowerupReserveResult.CollectNewIgnoreOld;
+        return true;
+    }
+
+    private static unsafe bool ReserveFused(Frame f, MarioPlayer* mario) {
+        if (mario->FusedPowerup == PowerupState.NoPowerup) {
+            return false;
+        }
+        PowerupAsset old = QuantumUtils.FindPowerupAsset(f, mario->FusedPowerup);
+        mario->FusedPowerup = PowerupState.NoPowerup;
+        if (old != null && old.EnterReserveIfOverridden) {
+            mario->SetReserveItem(f, old);
+            return true;
+        }
+        return false;
     }
 
     protected virtual void OnCollected(Frame f, EntityRef entity) { }

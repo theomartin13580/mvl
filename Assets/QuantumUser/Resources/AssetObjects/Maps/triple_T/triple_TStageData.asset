@@ -23,15 +23,16 @@ MonoBehaviour:
   GroupingTranslationKey: level.header.custom
   DiscordStageImage: 
   SortOrder: 0
-  Icon: {fileID: 0}
-  MainMenuPreviewPrefab: {fileID: 0}
+  Icon: {fileID: 21300000, guid: ca318a491eab4914286c260c3692e7b2, type: 3}
+  MainMenuPreviewPrefab: {fileID: 2838333242218743587, guid: ff240b5eb3be2f8438e80d934efb3719,
+    type: 3}
   OverrideAutomaticTilemapSettings: 0
   TileDimensions:
     X: 41
-    Y: 12
+    Y: 11
   TileOrigin:
     X: -21
-    Y: -12
+    Y: -11
   TilemapWorldPosition:
     X:
       RawValue: 0
@@ -42,9 +43,9 @@ MonoBehaviour:
   ExtendCeilingHitboxes: 0
   Spawnpoint:
     X:
-      RawValue: 0
+      RawValue: -32768
     Y:
-      RawValue: 0
+      RawValue: -114688
   SpawnpointArea:
     X:
       RawValue: 131072
@@ -90,211 +91,6 @@ MonoBehaviour:
   TileData:
   - Tile:
       Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 425705904262191866
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 425705904262191866
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 425705904262191866
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 425705904262191866
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 425705904262191866
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
         Value: 3605087637600364579
     Rotation: 0
     Flags: 0
@@ -320,27 +116,27 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 425705904262191866
+        Value: 3605087637600364579
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 425705904262191866
+        Value: 3605087637600364579
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 425705904262191866
+        Value: 3605087637600364579
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 425705904262191866
+        Value: 3605087637600364579
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 425705904262191866
+        Value: 3605087637600364579
     Rotation: 0
     Flags: 0
   - Tile:
@@ -495,6 +291,21 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
         Value: 0
     Rotation: 0
     Flags: 0
@@ -510,7 +321,12 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
     Rotation: 0
     Flags: 0
   - Tile:
@@ -525,27 +341,7 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 425705904262191866
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 425705904262191866
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 425705904262191866
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 425705904262191866
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 425705904262191866
+        Value: 3605087637600364579
     Rotation: 0
     Flags: 0
   - Tile:
@@ -700,17 +496,17 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 3605087637600364579
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 3865517942584733210
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 204720044267427245
     Rotation: 0
     Flags: 0
   - Tile:
@@ -2285,7 +2081,7 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 3605087637600364579
+        Value: 0
     Rotation: 0
     Flags: 0
   - Tile:
@@ -2550,29 +2346,17 @@ MonoBehaviour:
     Flags: 0
   BigStarSpawnpoints:
   - X:
-      RawValue: -720895
-    Y:
-      RawValue: -65536
-  - X:
       RawValue: 425984
     Y:
       RawValue: -98304
   - X:
-      RawValue: -950273
+      RawValue: -134348
     Y:
-      RawValue: -229375
-  - X:
-      RawValue: 753664
-    Y:
-      RawValue: -229375
+      RawValue: 63569
   - X:
       RawValue: -278529
     Y:
       RawValue: -229375
-  - X:
-      RawValue: 933891
-    Y:
-      RawValue: -114687
   - X:
       RawValue: 196608
     Y:

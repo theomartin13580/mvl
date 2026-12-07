@@ -67,7 +67,7 @@ namespace Quantum {
 
         public override CoinItemAsset GetRandomItem(Frame f, MarioPlayer* mario, bool fromBlock) {
             // Should never be reached (DisableItems), but stay safe.
-            return f.FindAsset(FallbackCoinItem);
+            return GetAllowedFallbackItem(f, fromBlock);
         }
 
         public override FP GetItemSpawnWeight(Frame f, CoinItemAsset item, int ourObjectiveCount) {

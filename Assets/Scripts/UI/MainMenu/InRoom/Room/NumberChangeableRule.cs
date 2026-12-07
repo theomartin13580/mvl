@@ -63,6 +63,18 @@ namespace NSMB.UI.MainMenu.Submenus.InRoom {
             case CommandChangeRules.Rules.TeamAttack:
                 cmd.TeamAttack = (int) value;
                 break;
+            case CommandChangeRules.Rules.BlockRefreshSeconds:
+                cmd.BlockRefreshSeconds = (int) value;
+                break;
+            case CommandChangeRules.Rules.BombKnockbackPercent:
+                cmd.BombKnockbackPercent = (int) value;
+                break;
+            case CommandChangeRules.Rules.HotPotatoSeconds:
+                cmd.HotPotatoSeconds = (int) value;
+                break;
+            case CommandChangeRules.Rules.BatKnockbackPercent:
+                cmd.BatKnockbackPercent = (int) value;
+                break;
             }
 
             QuantumGame game = QuantumRunner.DefaultGame;

@@ -37,6 +37,12 @@ namespace Quantum {
                 return;
             }
 
+            if (bulletBill->LifetimeFrames > 0 && --bulletBill->LifetimeFrames == 0) {
+                // Bullet Bill powerup: lifetime over, it blows up.
+                bulletBill->Kill(f, filter.Entity, filter.Entity, EnemyKillReason.Special);
+                return;
+            }
+
             var physicsObject = filter.PhysicsObject;
             physicsObject->DisableCollision = true;
             physicsObject->Velocity.X = bulletBill->Speed * (enemy->FacingRight ? 1 : -1);
@@ -62,6 +68,10 @@ namespace Quantum {
         #region Interactions
         public static void OnBulletBillMarioInteraction(Frame f, EntityRef bulletBillEntity, EntityRef marioEntity) {
             var bulletBill = f.Unsafe.GetPointer<BulletBill>(bulletBillEntity);
+            if (bulletBill->Owner == marioEntity) {
+                // Fired by this player (Bullet Bill powerup): never hits its own shooter.
+                return;
+            }
             var bulletBillTransform = f.Unsafe.GetPointer<Transform2D>(bulletBillEntity);
             var bulletBillEnemy = f.Unsafe.GetPointer<Enemy>(bulletBillEntity);
             var mario = f.Unsafe.GetPointer<MarioPlayer>(marioEntity);

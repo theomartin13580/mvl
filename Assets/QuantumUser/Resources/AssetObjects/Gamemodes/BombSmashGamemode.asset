@@ -1,0 +1,76 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b5a3c0e1d7f94a2b8c6e1f0a9d3b7e52, type: 3}
+  m_Name: BombSmashGamemode
+  m_EditorClassIdentifier: 
+  Identifier:
+    Path: QuantumUser/Resources/AssetObjects/Gamemodes/BombSmashGamemode
+    Guid:
+      Value: 1048576000123456789
+  NamePrefix: '<sprite name=room_lives> '
+  TranslationKey: gamemode.bombsmash
+  DescriptionTranslationKey: gamemode.bombsmash.description
+  DiscordRpcKey: gamemode-bombsmash
+  ObjectiveSymbolPrefix: 
+  AllCoinItems: []
+  FallbackCoinItem:
+    Id:
+      Value: 390055422968795145
+  LooseCoinPrototype:
+    Id:
+      Value: 1464681621458001613
+  Order: 210
+  DisableItems: 1
+  RequiresLives: 1
+  DefaultRules:
+    Stage:
+      Id:
+        Value: 420807867363874306
+    ChooseMode:
+      Value: 0
+    RandomDisabledStages: []
+    Gamemode:
+      Id:
+        Value: 1048576000123456789
+    StarsToWin: 0
+    CoinsForPowerup: 8
+    Lives: 3
+    TimerMinutes: 0
+    TeamsEnabled:
+      Value: 0
+    CustomPowerupsEnabled:
+      Value: 0
+    DrawOnTimeUp:
+      Value: 0
+    TeamAttack:
+      Value: 1
+    StarFountain: 0
+    CoinDeathPenalty: 0
+    BlockRefreshSeconds: 45
+    BombKnockbackPercent: 100
+    CoinItemCustomSpawnWeights: []
+  BobombPrototype:
+    Id:
+      Value: 1416226096290300185
+  ThrowCooldownFrames: 40
+  MaxBombsPerPlayer: 2
+  ThrowSpeedX:
+    RawValue: 327680
+  ThrowSpeedY:
+    RawValue: 262144
+  FuseFrames: 0
+  ExplosionRadius:
+    RawValue: 0
+  BlastSpeedX:
+    RawValue: 327680
+  BlastSpeedY:
+    RawValue: 393216

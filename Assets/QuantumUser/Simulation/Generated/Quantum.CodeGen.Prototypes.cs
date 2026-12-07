@@ -73,6 +73,30 @@ namespace Quantum.Prototypes {
     }
   }
   [System.SerializableAttribute()]
+  [Quantum.Prototypes.Prototype(typeof(Quantum.BatSwinger))]
+  public unsafe class BatSwingerPrototype : ComponentPrototype<Quantum.BatSwinger> {
+    public Byte SwingFrames;
+    public Byte CooldownFrames;
+    public Byte SwingDuration;
+    public Byte HitCount;
+    [ArrayLengthAttribute(10)]
+    public MapEntityId[] Hits = new MapEntityId[10];
+    public override Boolean AddToEntity(FrameBase f, EntityRef entity, in PrototypeMaterializationContext context) {
+        Quantum.BatSwinger component = default;
+        Materialize((Frame)f, ref component, in context);
+        return f.Set(entity, component) == SetResult.ComponentAdded;
+    }
+    public void Materialize(Frame frame, ref Quantum.BatSwinger result, in PrototypeMaterializationContext context = default) {
+        result.SwingFrames = this.SwingFrames;
+        result.CooldownFrames = this.CooldownFrames;
+        result.SwingDuration = this.SwingDuration;
+        result.HitCount = this.HitCount;
+        for (int i = 0, count = PrototypeValidator.CheckLength(Hits, 10, in context); i < count; ++i) {
+          PrototypeValidator.FindMapEntity(this.Hits[i], in context, out *result.Hits.GetPointer(i));
+        }
+    }
+  }
+  [System.SerializableAttribute()]
   [Quantum.Prototypes.Prototype(typeof(Quantum.BetterPhysicsContact))]
   public unsafe partial class BetterPhysicsContactPrototype : StructPrototype {
     public Hit Hit;
@@ -477,6 +501,13 @@ namespace Quantum.Prototypes {
     public Quantum.QEnum8<TeamAttackOptions> TeamAttack;
     public Int32 StarFountain;
     public Int32 CoinDeathPenalty;
+    public Int32 BlockRefreshSeconds;
+    public Int32 BombKnockbackPercent;
+    public Int32 HotPotatoSeconds;
+    public Int32 BatKnockbackPercent;
+    public QBoolean StompRemovesPowerup;
+    public QBoolean FusePowerups;
+    public QBoolean UpgradePowerups;
     [DictionaryAttribute()]
     [DynamicCollectionAttribute()]
     public DictionaryEntry_AssetRefCoinItemAsset_FP[] CoinItemCustomSpawnWeights = {};
@@ -505,6 +536,13 @@ namespace Quantum.Prototypes {
         result.TeamAttack = this.TeamAttack;
         result.StarFountain = this.StarFountain;
         result.CoinDeathPenalty = this.CoinDeathPenalty;
+        result.BlockRefreshSeconds = this.BlockRefreshSeconds;
+        result.BombKnockbackPercent = this.BombKnockbackPercent;
+        result.HotPotatoSeconds = this.HotPotatoSeconds;
+        result.BatKnockbackPercent = this.BatKnockbackPercent;
+        result.StompRemovesPowerup = this.StompRemovesPowerup;
+        result.FusePowerups = this.FusePowerups;
+        result.UpgradePowerups = this.UpgradePowerups;
         if (this.CoinItemCustomSpawnWeights.Length == 0) {
           result.CoinItemCustomSpawnWeights = default;
         } else {

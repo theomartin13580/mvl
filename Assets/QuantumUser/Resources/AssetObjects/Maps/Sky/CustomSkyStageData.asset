@@ -39,6 +39,7 @@ MonoBehaviour:
     Y:
       RawValue: 196608
   IsWrappingLevel: 1
+  IsVerticalWrappingLevel: 0
   ExtendCeilingHitboxes: 0
   Spawnpoint:
     X:
@@ -61,6 +62,15 @@ MonoBehaviour:
       RawValue: 65536000
     Y:
       RawValue: 557056
+  CameraZoomOut:
+    RawValue: 65536
+  LockCameraX: 0
+  LockCameraY: 0
+  FixedCameraPosition:
+    X:
+      RawValue: 0
+    Y:
+      RawValue: 0
   UIColor:
     R: 255
     G: 101
@@ -1087,8 +1097,8 @@ MonoBehaviour:
   - Tile:
       Id:
         Value: 2819286251892370444
-    Rotation: 0
-    Flags: 0
+    Rotation: 65534
+    Flags: 1
   - Tile:
       Id:
         Value: 0
@@ -1407,8 +1417,8 @@ MonoBehaviour:
   - Tile:
       Id:
         Value: 2819286251892370444
-    Rotation: 65534
-    Flags: 1
+    Rotation: 0
+    Flags: 0
   - Tile:
       Id:
         Value: 0

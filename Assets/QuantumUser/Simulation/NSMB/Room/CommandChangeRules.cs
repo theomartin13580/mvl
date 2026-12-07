@@ -19,12 +19,23 @@ namespace Quantum {
         public int CoinDeathPenalty;
         public StageChooseMode ChooseMode;
         public int TeamAttack;
+        public int BlockRefreshSeconds;
+        public int BombKnockbackPercent;
+        public int HotPotatoSeconds;
+        public int BatKnockbackPercent;
+        public bool FusePowerups;
+        public bool StompRemovesPowerup;
+        public bool UpgradePowerups;
 
         public override void Serialize(BitStream stream) {
+            // Flags are 32 bits, sent as two ushorts (low, high).
             if (stream.Writing) {
-                stream.WriteUShort((ushort) EnabledChanges);
+                stream.WriteUShort((ushort) ((uint) EnabledChanges & 0xFFFF));
+                stream.WriteUShort((ushort) ((uint) EnabledChanges >> 16));
             } else {
-                EnabledChanges = (Rules) stream.ReadUShort();
+                uint low = stream.ReadUShort();
+                uint high = stream.ReadUShort();
+                EnabledChanges = (Rules) (low | (high << 16));
             }
 
             stream.Serialize(ref Stage);
@@ -46,6 +57,13 @@ namespace Quantum {
             }
 
             stream.Serialize(ref TeamAttack);
+            stream.Serialize(ref BlockRefreshSeconds);
+            stream.Serialize(ref BombKnockbackPercent);
+            stream.Serialize(ref HotPotatoSeconds);
+            stream.Serialize(ref BatKnockbackPercent);
+            stream.Serialize(ref FusePowerups);
+            stream.Serialize(ref StompRemovesPowerup);
+            stream.Serialize(ref UpgradePowerups);
         }
 
         public unsafe void Execute(Frame f, PlayerRef sender, PlayerData* playerData) {
@@ -68,6 +86,8 @@ namespace Quantum {
                 newRules.Stage = rules.Stage;
                 newRules.ChooseMode = rules.ChooseMode;
                 newRules.RandomDisabledStages = rules.RandomDisabledStages;
+                // keep the item checkboxes (allowed items) when changing gamemode
+                newRules.CoinItemCustomSpawnWeights = rules.CoinItemCustomSpawnWeights;
 
                 rules = newRules;
             }
@@ -108,6 +128,27 @@ namespace Quantum {
             if (rulesChanges.HasFlag(Rules.TeamAttack)) {
                 rules.TeamAttack = (TeamAttackOptions) TeamAttack;
             }
+            if (rulesChanges.HasFlag(Rules.BlockRefreshSeconds)) {
+                rules.BlockRefreshSeconds = Math.Max(0, BlockRefreshSeconds);
+            }
+            if (rulesChanges.HasFlag(Rules.BombKnockbackPercent)) {
+                rules.BombKnockbackPercent = Math.Max(0, Math.Min(BombKnockbackPercent, 500));
+            }
+            if (rulesChanges.HasFlag(Rules.HotPotatoSeconds)) {
+                rules.HotPotatoSeconds = Math.Max(5, Math.Min(HotPotatoSeconds, 600));
+            }
+            if (rulesChanges.HasFlag(Rules.BatKnockbackPercent)) {
+                rules.BatKnockbackPercent = Math.Max(0, Math.Min(BatKnockbackPercent, 500));
+            }
+            if (rulesChanges.HasFlag(Rules.FusePowerups)) {
+                rules.FusePowerups = FusePowerups;
+            }
+            if (rulesChanges.HasFlag(Rules.StompRemovesPowerup)) {
+                rules.StompRemovesPowerup = StompRemovesPowerup;
+            }
+            if (rulesChanges.HasFlag(Rules.UpgradePowerups)) {
+                rules.UpgradePowerups = UpgradePowerups;
+            }
 
             // Some gamemodes (e.g. Knockout) can't work with infinite lives.
             if (f.TryFindAsset(rules.Gamemode, out GamemodeAsset currentGamemode)
@@ -120,7 +161,7 @@ namespace Quantum {
         }
 
         [Flags]
-        public enum Rules : ushort {
+        public enum Rules : uint {
             None = 0,
             Stage = 1 << 0,
             Gamemode = 1 << 1,
@@ -135,6 +176,13 @@ namespace Quantum {
             CoinDeathPenalty = 1 << 10, // only for Coin Runners
             StageChooseMode = 1 << 11,
             TeamAttack = 1 << 12,
+            BlockRefreshSeconds = 1 << 13, // only for Bomb Smash
+            BombKnockbackPercent = 1 << 14, // only for Bomb Smash
+            HotPotatoSeconds = 1 << 15, // only for Hot Potato
+            BatKnockbackPercent = 1 << 16, // only for Triple T
+            FusePowerups = 1 << 17,
+            StompRemovesPowerup = 1 << 18,
+            UpgradePowerups = 1 << 19,
         }
     }
 }

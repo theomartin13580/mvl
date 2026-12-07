@@ -78,6 +78,10 @@ namespace Quantum {
         }
 
         public bool CanItemSpawn(Frame f, CoinItemAsset coinItem, bool fromRouletteBlock) {
+            if (coinItem == null || !coinItem.Prefab.IsValid) {
+                // Missing / not yet set up item (e.g. not in the asset DB): never spawn it instead of crashing.
+                return false;
+            }
             var stage = f.FindAsset<VersusStageData>(f.Map.UserAsset);
             if (stage.BannedCoinItems.Contains(coinItem)) {
                 return false;
@@ -99,7 +103,7 @@ namespace Quantum {
 
             FP totalChance = 0;
             foreach (AssetRef<CoinItemAsset> coinItemAsset in AllCoinItems) {
-                CoinItemAsset coinItem = f.FindAsset(coinItemAsset);
+                f.TryFindAsset(coinItemAsset, out CoinItemAsset coinItem);
                 if (!CanItemSpawn(f, coinItem, fromBlock)) {
                     continue;
                 }
@@ -107,9 +111,14 @@ namespace Quantum {
                 totalChance += GetItemSpawnWeight(f, coinItem, ourObjectiveCount);
             }
 
+            if (totalChance <= 0) {
+                // Every item is disabled (room item checkboxes) or can't spawn right now
+                return GetAllowedFallbackItem(f, fromBlock);
+            }
+
             FP rand = mario->RNG.Next(0, totalChance);
             foreach (AssetRef<CoinItemAsset> coinItemAsset in AllCoinItems) {
-                CoinItemAsset coinItem = f.FindAsset(coinItemAsset);
+                f.TryFindAsset(coinItemAsset, out CoinItemAsset coinItem);
                 if (!CanItemSpawn(f, coinItem, fromBlock)) {
                     continue;
                 }
@@ -123,7 +132,17 @@ namespace Quantum {
                 rand -= chance;
             }
 
-            return f.FindAsset(FallbackCoinItem);
+            return GetAllowedFallbackItem(f, fromBlock);
+        }
+
+        /// <summary>
+        /// The fallback item, or null if the host disabled it in the room item checkboxes (nothing comes out).
+        /// </summary>
+        public CoinItemAsset GetAllowedFallbackItem(Frame f, bool fromBlock) {
+            if (!f.TryFindAsset(FallbackCoinItem, out CoinItemAsset fallback) || f.Global->Rules.IsCoinItemDisabled(f, FallbackCoinItem)) {
+                return null;
+            }
+            return fallback;
         }
 
         public abstract FP GetItemSpawnWeight(Frame f, CoinItemAsset item, int ourObjectiveCount);

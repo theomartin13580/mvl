@@ -36,6 +36,15 @@ namespace NSMB.UI.MainMenu.Submenus.InRoom {
             case CommandChangeRules.Rules.TeamsEnabled:
                 cmd.TeamsEnabled = (bool) value;
                 break;
+            case CommandChangeRules.Rules.FusePowerups:
+                cmd.FusePowerups = (bool) value;
+                break;
+            case CommandChangeRules.Rules.StompRemovesPowerup:
+                cmd.StompRemovesPowerup = (bool) value;
+                break;
+            case CommandChangeRules.Rules.UpgradePowerups:
+                cmd.UpgradePowerups = (bool) value;
+                break;
             }
 
             QuantumGame game = QuantumRunner.DefaultGame;

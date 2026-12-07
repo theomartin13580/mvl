@@ -29,9 +29,18 @@ namespace Quantum {
             }
 
             // Gamemodes without items: the block is still used up, but nothing comes out.
-            AssetRef<EntityPrototype> prefab = GamemodeAsset.AreItemsDisabled(f)
-                ? default
-                : GetItemAsset(f, entity, mario).Prefab;
+            // GetItemAsset is null when the block's items are disabled in the room item checkboxes: then a random
+            // allowed item comes out instead, or nothing if every item is disabled (used to crash the game).
+            AssetRef<EntityPrototype> prefab = default;
+            if (!GamemodeAsset.AreItemsDisabled(f)) {
+                CoinItemAsset item = GetItemAsset(f, entity, mario);
+                if (item == null || f.Global->Rules.IsCoinItemDisabled(f, new AssetRef<CoinItemAsset>(item.Guid))) {
+                    item = f.FindAsset(f.Global->Rules.Gamemode).GetRandomItem(f, mario, true);
+                }
+                if (item != null && item.Prefab.IsValid) {
+                    prefab = item.Prefab;
+                }
+            }
             Bump(f, null, tilePosition, resultTile, direction, entity, allowSelfDamage, prefab);
             playBumpSound = false;
             return false;

@@ -39,6 +39,7 @@ MonoBehaviour:
     Y:
       RawValue: 0
   IsWrappingLevel: 1
+  IsVerticalWrappingLevel: 0
   ExtendCeilingHitboxes: 0
   Spawnpoint:
     X:
@@ -61,6 +62,15 @@ MonoBehaviour:
       RawValue: 65536000
     Y:
       RawValue: 589824
+  CameraZoomOut:
+    RawValue: 65536
+  LockCameraX: 0
+  LockCameraY: 0
+  FixedCameraPosition:
+    X:
+      RawValue: 0
+    Y:
+      RawValue: 0
   UIColor:
     R: 224
     G: 208

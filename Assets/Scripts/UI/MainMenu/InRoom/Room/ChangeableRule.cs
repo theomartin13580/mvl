@@ -196,7 +196,8 @@ namespace NSMB.UI.MainMenu.Submenus.InRoom {
             label.text = labelPrefix + value.ToString() + labelSuffix;
         }
 
-        private void FindValue(ref GameRules rules) {
+        protected virtual unsafe void FindValue(Frame f) {
+            ref GameRules rules = ref f.Global->Rules;
             value = ruleType switch {
                 CommandChangeRules.Rules.Stage => rules.Stage,
                 CommandChangeRules.Rules.Gamemode => rules.Gamemode,
@@ -211,6 +212,13 @@ namespace NSMB.UI.MainMenu.Submenus.InRoom {
                 CommandChangeRules.Rules.CoinDeathPenalty => rules.CoinDeathPenalty,
                 CommandChangeRules.Rules.TeamAttack => (int) rules.TeamAttack,
                 CommandChangeRules.Rules.StageChooseMode => (byte) rules.ChooseMode,
+                CommandChangeRules.Rules.BlockRefreshSeconds => rules.BlockRefreshSeconds,
+                CommandChangeRules.Rules.BombKnockbackPercent => rules.BombKnockbackPercent,
+                CommandChangeRules.Rules.HotPotatoSeconds => rules.HotPotatoSeconds,
+                CommandChangeRules.Rules.BatKnockbackPercent => rules.BatKnockbackPercent,
+                CommandChangeRules.Rules.FusePowerups => (bool) rules.FusePowerups,
+                CommandChangeRules.Rules.StompRemovesPowerup => (bool) rules.StompRemovesPowerup,
+                CommandChangeRules.Rules.UpgradePowerups => (bool) rules.UpgradePowerups,
                 _ => null
             };
 
@@ -218,11 +226,11 @@ namespace NSMB.UI.MainMenu.Submenus.InRoom {
         }
 
         private unsafe void OnRulesChanged(EventRulesChanged e) {
-            FindValue(ref e.Game.Frames.Predicted.Global->Rules);
+            FindValue(e.Game.Frames.Predicted);
         }
 
         private unsafe void OnGameStarted(CallbackGameStarted e) {
-            FindValue(ref e.Game.Frames.Predicted.Global->Rules);
+            FindValue(e.Game.Frames.Predicted);
         }
 
         private void OnLanguageChanged(TranslationManager tm) {

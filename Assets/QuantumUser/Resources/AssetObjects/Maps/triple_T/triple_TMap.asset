@@ -43,11 +43,6 @@ MonoBehaviour:
   StaticColliders3D: []
   MapEntities:
   - Components:
-    - rid: 2553208899700260864
-    - rid: 2553208899700260865
-    - rid: 2553208899700260866
-    - rid: 2553208899700260867
-  - Components:
     - rid: 6983797405195960320
     - rid: 6983797405195960321
     - rid: 6983797405195960322
@@ -97,6 +92,16 @@ MonoBehaviour:
     - rid: 6999957238974513154
     - rid: 6999957238974513155
     - rid: 6999957238974513156
+  - Components:
+    - rid: 5672643071259443200
+    - rid: 5672643071259443201
+    - rid: 5672643071259443202
+    - rid: 5672643071259443203
+  - Components:
+    - rid: 8065228161253638144
+    - rid: 8065228161253638145
+    - rid: 8065228161253638146
+    - rid: 8065228161253638147
   SerializedTriangleDataUncompressedSize: 8
   references:
     version: 2
@@ -108,7 +113,7 @@ MonoBehaviour:
           X:
             RawValue: 150464
           Y:
-            RawValue: -295221
+            RawValue: -288358
         Rotation:
           RawValue: 0
     - rid: 869096418428583937
@@ -170,7 +175,7 @@ MonoBehaviour:
           X:
             RawValue: 150464
           Y:
-            RawValue: -295221
+            RawValue: -288358
         IgnorePlayerWhenRespawning:
           Value: 0
         DisableRespawning:
@@ -447,17 +452,17 @@ MonoBehaviour:
       type: {class: WrappingObjectPrototype, ns: Quantum.Prototypes, asm: Quantum.Simulation}
       data:
         _empty_prototype_dummy_field_: 0
-    - rid: 2553208899700260864
+    - rid: 5672643071259443200
       type: {class: Transform2DPrototype, ns: Quantum.Prototypes, asm: Quantum.Engine}
       data:
         Position:
           X:
-            RawValue: 28634
+            RawValue: -606208
           Y:
-            RawValue: -384970
+            RawValue: -367656
         Rotation:
           RawValue: 0
-    - rid: 2553208899700260865
+    - rid: 5672643071259443201
       type: {class: PhysicsCollider2DPrototype, ns: Quantum.Prototypes, asm: Quantum.Engine}
       data:
         ShapeConfig:
@@ -476,14 +481,14 @@ MonoBehaviour:
             RawValue: 0
           BoxExtents:
             X:
-              RawValue: 0
+              RawValue: 16384
             Y:
-              RawValue: 0
+              RawValue: 32768
           PositionOffset:
             X:
               RawValue: 0
             Y:
-              RawValue: 0
+              RawValue: 32768
           RotationOffset:
             RawValue: 0
           UserTag: 0
@@ -504,93 +509,12 @@ MonoBehaviour:
               RawValue: 0
             BoxExtents:
               X:
-                RawValue: 131072
+                RawValue: 16384
               Y:
                 RawValue: 32768
             PositionOffset:
               X:
-                RawValue: -393216
-              Y:
-                RawValue: 32768
-            RotationOffset:
-              RawValue: 0
-            UserTag: 0
-            IsSetFromSourceCollider: 0
-          - ShapeType: 4
-            PolygonCollider:
-              Id:
-                Value: 0
-            CircleRadius:
-              RawValue: 0
-            CapsuleSize:
-              X:
                 RawValue: 0
-              Y:
-                RawValue: 0
-            EdgeExtent:
-              RawValue: 0
-            BoxExtents:
-              X:
-                RawValue: 131072
-              Y:
-                RawValue: 32768
-            PositionOffset:
-              X:
-                RawValue: -131072
-              Y:
-                RawValue: 32768
-            RotationOffset:
-              RawValue: 0
-            UserTag: 0
-            IsSetFromSourceCollider: 0
-          - ShapeType: 4
-            PolygonCollider:
-              Id:
-                Value: 0
-            CircleRadius:
-              RawValue: 0
-            CapsuleSize:
-              X:
-                RawValue: 0
-              Y:
-                RawValue: 0
-            EdgeExtent:
-              RawValue: 0
-            BoxExtents:
-              X:
-                RawValue: 131072
-              Y:
-                RawValue: 32768
-            PositionOffset:
-              X:
-                RawValue: 131072
-              Y:
-                RawValue: 32768
-            RotationOffset:
-              RawValue: 0
-            UserTag: 0
-            IsSetFromSourceCollider: 0
-          - ShapeType: 4
-            PolygonCollider:
-              Id:
-                Value: 0
-            CircleRadius:
-              RawValue: 0
-            CapsuleSize:
-              X:
-                RawValue: 0
-              Y:
-                RawValue: 0
-            EdgeExtent:
-              RawValue: 0
-            BoxExtents:
-              X:
-                RawValue: 131072
-              Y:
-                RawValue: 32768
-            PositionOffset:
-              X:
-                RawValue: 393216
               Y:
                 RawValue: 32768
             RotationOffset:
@@ -602,16 +526,16 @@ MonoBehaviour:
         PhysicsMaterial:
           Id:
             Value: 0
-    - rid: 2553208899700260866
+    - rid: 5672643071259443202
       type: {class: PhysicsCallbacks2DPrototype, ns: Quantum.Prototypes, asm: Quantum.Engine}
       data:
         CallbackFlags:
           Value: 4095
-    - rid: 2553208899700260867
+    - rid: 5672643071259443203
       type: {class: LiquidPrototype, ns: Quantum.Prototypes, asm: Quantum.Simulation}
       data:
         LiquidType: 0
-        WidthTiles: 32
+        WidthTiles: 1
         HeightTiles:
           RawValue: 131072
     - rid: 6983797405195960320
@@ -619,9 +543,9 @@ MonoBehaviour:
       data:
         Position:
           X:
-            RawValue: -87476
+            RawValue: -89128
           Y:
-            RawValue: -165397
+            RawValue: -155975
         Rotation:
           RawValue: 0
     - rid: 6983797405195960321
@@ -685,9 +609,9 @@ MonoBehaviour:
       data:
         Spawnpoint:
           X:
-            RawValue: -87476
+            RawValue: -89128
           Y:
-            RawValue: -165397
+            RawValue: -155975
         IgnorePlayerWhenRespawning:
           Value: 0
         DisableRespawning:
@@ -847,3 +771,89 @@ MonoBehaviour:
           RawValue: 39322
         MaximumShootRadius:
           RawValue: 458752
+    - rid: 8065228161253638144
+      type: {class: Transform2DPrototype, ns: Quantum.Prototypes, asm: Quantum.Engine}
+      data:
+        Position:
+          X:
+            RawValue: 147456
+          Y:
+            RawValue: -360448
+        Rotation:
+          RawValue: 0
+    - rid: 8065228161253638145
+      type: {class: PhysicsCollider2DPrototype, ns: Quantum.Prototypes, asm: Quantum.Engine}
+      data:
+        ShapeConfig:
+          ShapeType: 16
+          PolygonCollider:
+            Id:
+              Value: 0
+          CircleRadius:
+            RawValue: 0
+          CapsuleSize:
+            X:
+              RawValue: 0
+            Y:
+              RawValue: 0
+          EdgeExtent:
+            RawValue: 0
+          BoxExtents:
+            X:
+              RawValue: 81920
+            Y:
+              RawValue: 16384
+          PositionOffset:
+            X:
+              RawValue: 0
+            Y:
+              RawValue: 16384
+          RotationOffset:
+            RawValue: 0
+          UserTag: 0
+          IsPersistent: 1
+          CompoundShapes:
+          - ShapeType: 4
+            PolygonCollider:
+              Id:
+                Value: 0
+            CircleRadius:
+              RawValue: 0
+            CapsuleSize:
+              X:
+                RawValue: 0
+              Y:
+                RawValue: 0
+            EdgeExtent:
+              RawValue: 0
+            BoxExtents:
+              X:
+                RawValue: 81920
+              Y:
+                RawValue: 16384
+            PositionOffset:
+              X:
+                RawValue: 0
+              Y:
+                RawValue: 16384
+            RotationOffset:
+              RawValue: 0
+            UserTag: 0
+            IsSetFromSourceCollider: 0
+        Layer: 0
+        IsTrigger: 1
+        PhysicsMaterial:
+          Id:
+            Value: 0
+    - rid: 8065228161253638146
+      type: {class: PhysicsCallbacks2DPrototype, ns: Quantum.Prototypes, asm: Quantum.Engine}
+      data:
+        CallbackFlags:
+          Value: 4095
+    - rid: 8065228161253638147
+      type: {class: LiquidPrototype, ns: Quantum.Prototypes, asm: Quantum.Simulation}
+      data:
+        LiquidType: 0
+        WidthTiles: 5
+        HeightTiles:
+          RawValue: 65536

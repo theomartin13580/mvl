@@ -20,6 +20,13 @@ global {
 	AssetRef<Map> PreviousStage;
 	int WinningTeam;
 	bool HasWinner;
+
+	// Hot Potato ("Patate chaude")
+	EntityRef HotPotatoCarrier;
+	EntityRef HotPotatoPreviousCarrier;
+	int HotPotatoFrames;
+	int HotPotatoMaxFrames;
+	ushort HotPotatoCooldown;
 }
 
 struct PlayerInformation {
@@ -55,6 +62,13 @@ struct GameRules {
 	TeamAttackOptions TeamAttack;
 	int StarFountain; // divide this number by 100, options 0, 1/4, 2/4, 3/4, ALL
 	int CoinDeathPenalty; // divide this number by 100. 0 for NONE, 100 for ALL
+	int BlockRefreshSeconds; // only for Bomb Smash: destroyed blocks come back every X seconds. 0 for never
+	int BombKnockbackPercent; // only for Bomb Smash: strength of the explosion push, in % (100 = normal, 0 = none)
+	int HotPotatoSeconds; // only for Hot Potato: seconds before the virus carrier explodes
+	int BatKnockbackPercent; // only for Triple T: strength of the bat hit, in % (100 = normal)
+	bool StompRemovesPowerup; // being stomped by an opponent costs one bonus (never kills)
+	bool FusePowerups; // a size (small / mini / big) + up to two abilities at once, see PowerupFusion
+	bool UpgradePowerups; // collecting a power you already have upgrades it (4 fireballs, even smaller mini...), see PowerupFusion
 	dictionary<AssetRef<CoinItemAsset>, FP> CoinItemCustomSpawnWeights;
 }
 

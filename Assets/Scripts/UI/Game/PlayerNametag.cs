@@ -32,6 +32,16 @@ namespace NSMB.UI.Game {
         private QuantumGame game;
         private StringBuilder stringBuilder = new();
 
+        // Hot Potato: countdown shown above the virus carrier's head.
+        private int hotPotatoSeconds = -1;
+        private BatSwingEffect bat;
+        private BblEffect bbl;
+        private SpinyEffect spiny;
+        private MorePowerupsEffect morePowerups;
+        private bool spinyUnavailable;
+        private static GameObject hotPotatoExplosionPrefab;
+        private static bool hotPotatoExplosionPrefabLoaded;
+
         public unsafe void Initialize(QuantumGame game, Frame f, PlayerElements elements, MarioPlayerAnimator parent) {
             this.game = game;
             this.elements = elements;
@@ -57,6 +67,7 @@ namespace NSMB.UI.Game {
             QuantumEvent.Subscribe<EventMarioPlayerDied>(this, OnMarioPlayerDied);
             QuantumEvent.Subscribe<EventMarioPlayerPreRespawned>(this, OnMarioPlayerPreRespawned);
             QuantumEvent.Subscribe<EventPlayerRemoved>(this, OnPlayerRemoved);
+            QuantumEvent.Subscribe<EventHotPotatoExploded>(this, OnHotPotatoExploded);
             QuantumCallback.Subscribe<CallbackGameResynced>(this, OnGameResynced);
 
             var game = QuantumRunner.DefaultGame;
@@ -85,10 +96,39 @@ namespace NSMB.UI.Game {
                 return;
             }
 
+            // Triple T: every player holds a baseball bat.
+            if (!bat && BatSwingEffect.HasBat(f, mario)) {
+                bat = BatSwingEffect.Create(game, Entity, parent);
+            }
+
+            // BBL powerup: big bottom on the model.
+            if (!bbl && BblEffect.HasBbl(mario)) {
+                bbl = BblEffect.Create(game, Entity, parent);
+            }
+
+            // Spiny powerup: red spiky shell on the back.
+            if (!spiny && !spinyUnavailable && SpinyEffect.HasSpiny(mario)) {
+                spiny = SpinyEffect.Create(game, Entity, parent);
+                spinyUnavailable = !spiny; // no hammer shell in this player prefab
+            }
+
+            // Cape, sticky bomb, cloud, ice shield, pipe...
+            if (!morePowerups) {
+                morePowerups = MorePowerupsEffect.Create(game, Entity, parent);
+            }
+
+            // Hot Potato: refresh the text when the carrier's countdown changes.
+            int newHotPotatoSeconds = GetHotPotatoSeconds(f);
+            if (newHotPotatoSeconds != hotPotatoSeconds) {
+                hotPotatoSeconds = newHotPotatoSeconds;
+                UpdateText(f);
+            }
+
             bool shouldBeInactive = f.Global->GameState < GameState.Playing
-                || elements.Entity == Entity
+                || (elements.Entity == Entity && hotPotatoSeconds < 0) // our own tag only shows our virus timer
                 || mario->IsRespawning
-                || (mario->IsDead && parent.IsBelowDeathplane);
+                || (mario->IsDead && parent.IsBelowDeathplane)
+                || (mario->BooFrames > 0 && elements.Entity != Entity); // Boo powerup: hidden from the others
 
             if (shouldBeInactive && nametag.activeSelf) {
                 nametag.SetActive(false);
@@ -126,6 +166,20 @@ namespace NSMB.UI.Game {
             var gamemode = f.FindAsset(f.Global->Rules.Gamemode);
 
             stringBuilder.Clear();
+
+            // Hot Potato: virus countdown on top (red, blinking during the last 10 seconds).
+            int virusSeconds = GetHotPotatoSeconds(f);
+            if (virusSeconds >= 0) {
+                bool blink = virusSeconds <= 10 && virusSeconds % 2 == 0;
+                stringBuilder.Append(blink ? "<color=#FFFF40>" : "<color=#FF3030>")
+                    .Append("<b>VIRUS ").Append(virusSeconds).Append("</b></color>");
+                if (elements && elements.Entity == Entity) {
+                    // Our own tag: only the countdown.
+                    text.SetText(stringBuilder);
+                    return;
+                }
+                stringBuilder.AppendLine();
+            }
 
             if (Settings.Instance.GraphicsColorblind) {
                 if (f.Global->Rules.TeamsEnabled && mario->GetTeam(f) is byte teamIndex) {
@@ -205,6 +259,33 @@ namespace NSMB.UI.Game {
                 UpdateCachedNickname(f, mario);
             }
             UpdateText(f);
+        }
+
+        // Seconds left before this player explodes, or -1 if they don't carry the Hot Potato virus.
+        private unsafe int GetHotPotatoSeconds(Frame f) {
+            if (f.Global->HotPotatoCarrier != Entity
+                || f.Global->HotPotatoFrames <= 0
+                || f.Global->GameState != GameState.Playing
+                || !HotPotatoGamemode.IsActive(f)) {
+                return -1;
+            }
+            return Mathf.CeilToInt((float) f.Global->HotPotatoFrames / f.UpdateRate);
+        }
+
+        private void OnHotPotatoExploded(EventHotPotatoExploded e) {
+            if (e.Entity != Entity || !parent) {
+                return;
+            }
+
+            if (!hotPotatoExplosionPrefabLoaded) {
+                hotPotatoExplosionPrefabLoaded = true;
+                GameObject bobomb = Resources.Load<GameObject>("EntityPrototypes/Enemy/Bobomb");
+                var animator = bobomb ? bobomb.GetComponentInChildren<NSMB.Entities.Enemies.BobombAnimator>(true) : null;
+                hotPotatoExplosionPrefab = animator ? animator.ExplosionPrefab : null;
+            }
+            if (hotPotatoExplosionPrefab) {
+                Instantiate(hotPotatoExplosionPrefab, parent.ModelRoot.transform.position + Vector3.up * 0.5f, Quaternion.identity);
+            }
         }
 
         private void OnColorblindModeChanged() {

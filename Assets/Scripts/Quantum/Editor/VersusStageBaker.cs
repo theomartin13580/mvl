@@ -28,6 +28,8 @@ namespace NSMB.Quantum {
         private QuantumMapData data;
 
         public override void OnBeforeBake(QuantumMapData data) {
+            // Before BakePrototypes, so the map asset gets the up-to-date spawnpoints.
+            PrototypePositionSync.Sync();
         }
 
         public override void OnBake(QuantumMapData data) {
