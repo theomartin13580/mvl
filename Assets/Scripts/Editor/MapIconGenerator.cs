@@ -19,7 +19,7 @@ public static class MapIconGenerator {
     private const int IconSize = 48;
     private const int RenderSize = 384;
     // Custom maps (scene name). The vanilla ones already have hand-made icons.
-    private static readonly string[] Maps = { "test", "arena", "GOON", "MMA", "lava", "triple_T", "bomb-bomb-battlefield" };
+    private static readonly string[] Maps = { "playground", "arena", "GOON", "MMA", "lava", "triple_T", "bomb-bomb-battlefield" };
 
     [MenuItem("Tools/MvLO/Maps/Generate Custom Map Icons")]
     public static void GenerateMenu() {

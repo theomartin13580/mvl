@@ -31,6 +31,7 @@ MonoBehaviour:
   Order: 210
   DisableItems: 1
   RequiresLives: 1
+  ForceDefaultStage: 1
   DefaultRules:
     Stage:
       Id:

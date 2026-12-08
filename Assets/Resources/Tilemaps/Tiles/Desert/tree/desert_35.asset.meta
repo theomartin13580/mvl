@@ -1,5 +1,7 @@
 fileFormatVersion: 2
 guid: ecccb4ee135221746b014df9ed7c479a
+labels:
+- QuantumAsset
 NativeFormatImporter:
   externalObjects: {}
   mainObjectFileID: 11400000

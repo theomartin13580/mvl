@@ -114,6 +114,14 @@ namespace NSMB.Entities.Player {
             }
             Evaluate(progress, out float batAngle, out float armOffset, out bool emitting);
 
+            // Smash Bros charged swing: the bat is pulled back further and shakes harder as the charge grows
+            if (progress < 0 && swinger != null && swinger->Charging && SmashBrosGamemode.TryGet(f, out SmashBrosGamemode smash)) {
+                float charge = Mathf.Clamp01(swinger->ChargeFrames / (float) Mathf.Max(1, (int) smash.MaxChargeFrames));
+                batAngle = Mathf.Lerp(WindupAngle, WindupAngle + 30f, charge) + Mathf.Sin(Time.time * 60f) * (2f + charge * 6f);
+                armOffset = WindupArm;
+                emitting = charge >= 1f; // fully charged: the tip trails
+            }
+
             bool right = mario->FacingRight;
             float direction = right ? 1 : -1;
 

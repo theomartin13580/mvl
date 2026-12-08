@@ -20,10 +20,10 @@ MonoBehaviour:
   StageAuthor: 
   MusicComposer: 
   TranslationKey: arena
-  GroupingTranslationKey: level.header.custom
+  GroupingTranslationKey: level.header.modes
   DiscordStageImage: 
-  SortOrder: 0
-  Icon: {fileID: 21300000, guid: e65b552347cbc084fae4f7174a2f115e, type: 3}
+  SortOrder: 5
+  Icon: {fileID: 21300000, guid: 6987e74b8fb9963428ec6417fab82773, type: 3}
   MainMenuPreviewPrefab: {fileID: 4641210903229175284, guid: 83858daae11ce294f92bb16fc6ecf917,
     type: 3}
   OverrideAutomaticTilemapSettings: 0
@@ -72,9 +72,9 @@ MonoBehaviour:
     Y:
       RawValue: 0
   UIColor:
-    R: 24
-    G: 178
-    B: 170
+    R: 44
+    G: 154
+    B: 44
     A: 255
   HidePlayersOnMinimap: 0
   BannedCoinItems: []
@@ -911,7 +911,7 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 1864723545846521742
     Rotation: 0
     Flags: 0
   - Tile:
@@ -1066,7 +1066,7 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 1864723545846521742
     Rotation: 0
     Flags: 0
   - Tile:
@@ -1721,12 +1721,12 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 1684697169550826747
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 609073799109660300
     Rotation: 0
     Flags: 0
   - Tile:
@@ -1921,12 +1921,12 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 3863784806541951863
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 193002868998719701
     Rotation: 0
     Flags: 0
   - Tile:

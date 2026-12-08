@@ -12,12 +12,12 @@ namespace Quantum {
     ///  - Pipe (button): first press places a pipe, the next one brings you back to it;
     ///  - Ice Shield (button): frozen and invulnerable for a short time;
     ///  - Gold Coin (passive): running makes coins;
-    ///  - Sticky Bomb (passive): stomping a player sticks a bomb on them, it explodes after 3 s
-    ///    (they can pass it to another player by touching them). Single use (upgraded: twice);
+    ///  - Sticky Bomb (button): throws a Bob-omb that sticks to the first opponent it touches and explodes after 3 s
+    ///    (they can pass it to another player by touching them); a miss explodes normally. Single use (upgraded: twice);
     ///  - Piranha (button): plants a piranha plant that bites the other players for a few seconds;
     ///  - Cloud (button, in the air): stand on a cloud for a moment, 3 times per jump;
     ///  - Fire Snake (passive): running leaves a trail of fireballs.
-    /// With two powers that use the button: button = main power, Up + button = second power (PowerupFusion.ButtonPressed).
+    /// With two powers that use the button, one press triggers both (PowerupFusion.ButtonPressed).
     /// Settings are on the SpecialPowerupAsset of each item.
     /// </summary>
     public static unsafe class MorePowerups {
@@ -110,6 +110,11 @@ namespace Quantum {
                 break;
             case PowerupState.CloudPower:
                 UpdateCloud(f, asset, entity, mario, physics, input, pressed);
+                break;
+            case PowerupState.StickyBombPower:
+                if (pressed && CanUse(f, entity, mario)) {
+                    ThrowStickyBomb(f, asset, entity, mario);
+                }
                 break;
             case PowerupState.FireSnakePower:
                 UpdateFireSnake(f, asset, entity, mario, physics);
@@ -332,18 +337,115 @@ namespace Quantum {
         }
 
         //---Sticky bomb
-        /// <summary>
-        /// Called when 'attacker' stomps 'defender' (the stomp itself happens normally).
-        /// </summary>
-        public static void TryStickBomb(Frame f, EntityRef attacker, MarioPlayer* attackerMario, EntityRef defender, MarioPlayer* defenderMario) {
-            if (!attackerMario->HasPowerup(PowerupState.StickyBombPower) || defenderMario->IsDead || defenderMario->StickyBombFrames > 0) {
+        // The powerup button throws a lit Bob-omb (like the Bob-omb powerup). If it touches an opponent, it sticks
+        // to them and explodes after StickyBombSeconds (they can pass it on by touching another player).
+        // If it misses, it explodes like a normal Bob-omb. Single use (upgraded: twice).
+        // Thrown sticky bombs are marked with Enemy.IgnorePlayerWhenRespawning, which is otherwise unused by
+        // thrown bombs (they never respawn), to avoid adding a new field to the simulation.
+
+        private static bool IsThrownStickyBomb(Frame f, EntityRef entity, Enemy* enemy) {
+            return enemy->IgnorePlayerWhenRespawning && BombSmashSystem.IsThrownBomb(f, entity, enemy);
+        }
+
+        private static void ThrowStickyBomb(Frame f, SpecialPowerupAsset asset, EntityRef entity, MarioPlayer* mario) {
+            // Uses the Bob-omb powerup's bomb if the Sticky Bomb item has no projectile of its own.
+            AssetRef<EntityPrototype> prototype = asset.ProjectilePrototype;
+            if (!prototype.IsValid && QuantumUtils.FindPowerupAsset(f, PowerupState.BobombPower) is SpecialPowerupAsset bobombAsset) {
+                prototype = bobombAsset.ProjectilePrototype;
+            }
+            if (!prototype.IsValid) {
                 return;
             }
+
+            // One sticky bomb in flight at a time (twice as many when upgraded).
+            int max = Math.Max(1, asset.MaxActiveProjectiles) * (mario->IsUpgraded(PowerupState.StickyBombPower) ? 2 : 1);
+            int inFlight = 0;
+            foreach ((var bombEntity, _) in f.Unsafe.GetComponentBlockIterator<Bobomb>()) {
+                if (f.Unsafe.TryGetPointer(bombEntity, out Enemy* bombEnemy) && bombEnemy->IsAlive && IsThrownStickyBomb(f, bombEntity, bombEnemy)
+                    && f.Unsafe.TryGetPointer(bombEntity, out Holdable* bombHoldable) && bombHoldable->PreviousHolder == entity) {
+                    inFlight++;
+                }
+            }
+            if (inFlight >= max) {
+                return;
+            }
+
+            bool thrown = BombSmashSystem.TryThrowBomb(f, new BombSmashSystem.BombThrowSettings {
+                Prototype = prototype,
+                CooldownFrames = (byte) Math.Clamp((int) asset.UseCooldownFrames, 0, byte.MaxValue),
+                MaxBombs = int.MaxValue, // limited above (sticky bombs only)
+                SpeedX = asset.ThrowSpeedX,
+                SpeedY = asset.ThrowSpeedY,
+                UseCustomCooldown = true,
+            }, entity, mario, out EntityRef bomb);
+            if (!thrown || !f.Unsafe.TryGetPointer(bomb, out Enemy* enemy)) {
+                return;
+            }
+
+            enemy->IgnorePlayerWhenRespawning = true; // marks it as a sticky bomb
+            PowerupFusion.UseUpOneCharge(f, entity, mario, PowerupState.StickyBombPower);
+        }
+
+        /// <summary>
+        /// Every frame: thrown sticky bombs that touch an opponent stick to them.
+        /// </summary>
+        public static void UpdateThrownStickyBombs(Frame f) {
+            var stage = f.FindAsset<VersusStageData>(f.Map.UserAsset);
             var asset = QuantumUtils.FindPowerupAsset(f, PowerupState.StickyBombPower) as SpecialPowerupAsset;
-            defenderMario->StickyBombFrames = Frames(f, asset != null ? asset.StickyBombSeconds : 3);
-            defenderMario->StickyBombOwner = attacker;
-            f.Events.MorePowerupUsed(defender, PowerupState.StickyBombPower, Position(f, defender));
-            PowerupFusion.UseUpOneCharge(f, attacker, attackerMario, PowerupState.StickyBombPower);
+            ushort stickFrames = Frames(f, asset != null ? asset.StickyBombSeconds : 3);
+
+            Span<EntityRef> stuck = stackalloc EntityRef[16];
+            int stuckCount = 0;
+
+            foreach ((var bombEntity, _) in f.Unsafe.GetComponentBlockIterator<Bobomb>()) {
+                if (stuckCount >= stuck.Length
+                    || !f.Unsafe.TryGetPointer(bombEntity, out Enemy* enemy)
+                    || !enemy->IsAlive
+                    || !IsThrownStickyBomb(f, bombEntity, enemy)
+                    || !f.Unsafe.TryGetPointer(bombEntity, out Holdable* holdable)
+                    || f.Exists(holdable->Holder)) {
+                    continue;
+                }
+
+                EntityRef owner = holdable->PreviousHolder;
+                bool ownerExists = f.Unsafe.TryGetPointer(owner, out MarioPlayer* ownerMario);
+                var bombTransform = f.Unsafe.GetPointer<Transform2D>(bombEntity);
+                var bombCollider = f.Unsafe.GetPointer<PhysicsCollider2D>(bombEntity);
+                FPVector2 bombCenter = bombTransform->Position + bombCollider->Shape.Centroid;
+
+                foreach ((var otherEntity, var other) in f.Unsafe.GetComponentBlockIterator<MarioPlayer>()) {
+                    if (otherEntity == owner || other->StickyBombFrames > 0) {
+                        continue;
+                    }
+                    if (ownerExists) {
+                        if (!IsTarget(f, owner, ownerMario, otherEntity, other, out _)) {
+                            continue;
+                        }
+                    } else if (other->IsDead || other->IsRespawning || f.Exists(other->CurrentPipe) || ExtraPowerups.IsGhost(other)) {
+                        continue;
+                    }
+
+                    var otherCollider = f.Unsafe.GetPointer<PhysicsCollider2D>(otherEntity);
+                    FPVector2 otherCenter = Position(f, otherEntity) + otherCollider->Shape.Centroid;
+                    QuantumUtils.UnwrapWorldLocations(stage, bombCenter, otherCenter, out FPVector2 a, out FPVector2 b);
+                    FP reachX = bombCollider->Shape.Box.Extents.X + otherCollider->Shape.Box.Extents.X;
+                    FP reachY = bombCollider->Shape.Box.Extents.Y + otherCollider->Shape.Box.Extents.Y;
+                    if (FPMath.Abs(a.X - b.X) > reachX || FPMath.Abs(a.Y - b.Y) > reachY) {
+                        continue;
+                    }
+
+                    // Stick it on this player.
+                    other->StickyBombFrames = stickFrames;
+                    other->StickyBombOwner = ownerExists ? owner : EntityRef.None;
+                    f.Events.MorePowerupUsed(otherEntity, PowerupState.StickyBombPower, b);
+                    stuck[stuckCount++] = bombEntity;
+                    break;
+                }
+            }
+
+            for (int i = 0; i < stuckCount; i++) {
+                f.Destroy(stuck[i]);
+            }
         }
 
         private static void UpdateStickyBomb(Frame f, EntityRef entity, MarioPlayer* mario) {
@@ -547,6 +649,14 @@ namespace Quantum {
                     koopa->Kill(f, entity, EntityRef.None, EnemyKillReason.Special);
                     koopa->HomingFrames = 90;
                     continue;
+                }
+
+                // Target gone (dead, respawning, ghost, in a pipe...): chase the nearest other opponent instead.
+                bool targetValid = f.Unsafe.TryGetPointer(koopa->HomingTarget, out MarioPlayer* currentTarget)
+                    && !currentTarget->IsDead && !currentTarget->IsRespawning && !ExtraPowerups.IsGhost(currentTarget)
+                    && !f.Exists(currentTarget->CurrentPipe);
+                if (!targetValid && f.Unsafe.TryGetPointer(holdable->PreviousHolder, out MarioPlayer* owner)) {
+                    koopa->HomingTarget = FindNearestOpponent(f, holdable->PreviousHolder, owner, f.Unsafe.GetPointer<Transform2D>(entity)->Position);
                 }
 
                 if (f.Unsafe.TryGetPointer(koopa->HomingTarget, out MarioPlayer* target) && !target->IsDead

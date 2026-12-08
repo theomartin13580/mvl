@@ -1,0 +1,114 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 367927541b1e18043a552473723f1aed, type: 3}
+  m_Name: StarChasersCustomGamemode
+  m_EditorClassIdentifier: 
+  Identifier:
+    Path: QuantumUser/Resources/AssetObjects/Gamemodes/StarChasersCustomGamemode
+    Guid:
+      Value: 1048576000123456851
+  NamePrefix: '<sprite name=room_stars> '
+  TranslationKey: gamemode.starchaserscustom
+  DescriptionTranslationKey: gamemode.starchaserscustom.description
+  DiscordRpcKey: gamemode-starchasers
+  ObjectiveSymbolPrefix: S
+  AllCoinItems:
+  - Id:
+      Value: 481353246829238635
+  - Id:
+      Value: 390055422968795145
+  - Id:
+      Value: 296548766860541996
+  - Id:
+      Value: 279725308049324760
+  - Id:
+      Value: 372382251364764784
+  - Id:
+      Value: 328877894917160747
+  - Id:
+      Value: 402398838204577684
+  - Id:
+      Value: 315844579913471239
+  - Id:
+      Value: 378514462062875007
+  - Id:
+      Value: 1048576000123456792
+  - Id:
+      Value: 1048576000123456793
+  - Id:
+      Value: 1048576000123456794
+  - Id:
+      Value: 1048576000123456795
+  - Id:
+      Value: 1048576000123456796
+  - Id:
+      Value: 1048576000123456797
+  - Id:
+      Value: 1048576000123456798
+  - Id:
+      Value: 1048576000123456799
+  - Id:
+      Value: 1048576000123456800
+  - Id:
+      Value: 1048576000123456801
+  - Id:
+      Value: 1048576000123456802
+  - Id:
+      Value: 1048576000123456803
+  - Id:
+      Value: 1048576000123456804
+  - Id:
+      Value: 1048576000123456805
+  - Id:
+      Value: 1048576000123456806
+  - Id:
+      Value: 1048576000123456807
+  - Id:
+      Value: 1048576000123456808
+  - Id:
+      Value: 1048576000123456809
+  - Id:
+      Value: 1048576000123456810
+  FallbackCoinItem:
+    Id:
+      Value: 390055422968795145
+  LooseCoinPrototype:
+    Id:
+      Value: 1464681621458001613
+  Order: 1
+  DefaultRules:
+    Stage:
+      Id:
+        Value: 438935048561577377
+    ChooseMode:
+      Value: 0
+    RandomDisabledStages: []
+    Gamemode:
+      Id:
+        Value: 1048576000123456851
+    StarsToWin: 10
+    CoinsForPowerup: 8
+    Lives: 0
+    TimerMinutes: 0
+    TeamsEnabled:
+      Value: 0
+    CustomPowerupsEnabled:
+      Value: 1
+    DrawOnTimeUp:
+      Value: 0
+    TeamAttack:
+      Value: 1
+    StarFountain: 100
+    CoinDeathPenalty: 0
+  BigStarPrototype:
+    Id:
+      Value: 1295981493910502871

@@ -94,8 +94,9 @@ namespace Quantum {
 
             HandleKnockback(f, ref filter);
 
-            if (mario->IsInKnockback || mario->IceShieldFrames > 0) {
-                // No inputs allowed in knockback (or frozen in the Ice Shield powerup).
+            if (mario->IsInKnockback || mario->IceShieldFrames > 0 || mario->ShieldBreakFrames > 0) {
+                // No inputs allowed in knockback (or frozen in the Ice Shield powerup, or stunned by a broken
+                // Smash Bros shield).
                 filter.Inputs = default;
             }
 
@@ -234,6 +235,9 @@ namespace Quantum {
             } else {
                 acc = physics.WalkAcceleration[stage];
             }
+            // Hot Potato: the virus carrier is faster
+            FP speedMultiplier = HotPotatoGamemode.GetSpeedMultiplier(f, filter.Entity) * SmashBrosGamemode.GetSpeedMultiplier(f);
+            acc *= speedMultiplier;
 
             FP xVel = physicsObject->Velocity.X;
             FP xVelAbs = FPMath.Abs(xVel);
@@ -269,7 +273,7 @@ namespace Quantum {
                 bool reverse = physicsObject->Velocity.X != 0 && (direction != sign);
 
                 // Check that we're not going above our limit
-                FP max = maxArray[maxStage];
+                FP max = maxArray[maxStage] * speedMultiplier;
                 if (!swimming) {
                     max += CalculateSlopeMaxSpeedOffset(FPMath.Abs(physicsObject->FloorAngle) * (uphill ? 1 : -1));
                 }
@@ -2124,6 +2128,7 @@ namespace Quantum {
 
             if (!mario->IsDead) {
                 if (!stage.IsVerticalWrappingLevel
+                    && !SmashBrosGamemode.IsSmashActive(f) // Smash Bros: lower blast zone instead (TripleTSystem)
                     && transform->Position.Y + (collider->Shape.Box.Extents.Y * 2) < stage.StageWorldMin.Y) {
                     // Death via pit (not on vertical-wrapping maps: falling loops back to the top instead)
                     mario->Death(f, entity, false, true, filter.Entity);
@@ -2751,6 +2756,10 @@ namespace Quantum {
             if (hit && f.Global->Rules.StompRemovesPowerup) {
                 PowerupFusion.LoseOneBonus(f, defender, defenderMario, attacker);
             }
+            if (hit) {
+                // Smash Bros: stomps add % and launch further with more %
+                SmashBrosGamemode.OnStomped(f, defender, defenderMario);
+            }
         }
 
         private static void MarioMarioStomp(Frame f, EntityRef attacker, EntityRef defender, bool fromRight, bool dropStars, FPVector2 avgPosition) {
@@ -2766,11 +2775,6 @@ namespace Quantum {
             if (ExtraPowerups.TrySpinyStomp(f, attacker, attackerMario, defender, defenderMario, dropStars, avgPosition)) {
                 return;
             }
-            // Sticky Bomb powerup: the stomp also sticks a bomb on the victim
-            if (dropStars) {
-                MorePowerups.TryStickBomb(f, attacker, attackerMario, defender, defenderMario);
-            }
-
             if (groundpounded && dropStars && attackerMario->HasPowerup(PowerupState.BblPower)
                 && !defenderMario->IsDead && !defenderMario->IsStarmanOrMega) {
                 // BBL powerup: a ground pound on an opponent's head is lethal.

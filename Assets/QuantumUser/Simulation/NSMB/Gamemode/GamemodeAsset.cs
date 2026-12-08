@@ -18,6 +18,8 @@ namespace Quantum {
         public bool DisableItems;
         // When true, the lives rule can never be set to "off" (minimum 1).
         public bool RequiresLives;
+        // When true, this gamemode is always played on DefaultRules.Stage (the map choice is locked).
+        public bool ForceDefaultStage;
 
         public GameRulesPrototype DefaultRules;
 

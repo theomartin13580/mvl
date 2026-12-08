@@ -190,6 +190,11 @@ namespace Quantum {
             var bobombHoldable = f.Unsafe.GetPointer<Holdable>(bobombEntity);
             var marioPhysicsObject = f.Unsafe.GetPointer<PhysicsObject>(marioEntity);
 
+            // Bomb Smash: special bomb lying on the stage = picked up
+            if (BombSmashSystem.TryCollectPickup(f, bobombEntity, marioEntity)) {
+                return;
+            }
+
             // Temporary invincibility, we dont want to spam the kick sound
             if (f.Exists(bobombHoldable->Holder) 
                 || (bobombHoldable->PreviousHolder == marioEntity && bobombHoldable->IgnoreOwnerFrames > 0)) {
@@ -216,7 +221,9 @@ namespace Quantum {
 
             // Normal interactions
             if (bobomb->CurrentDetonationFrames > 0) {
-                if (mario->CanPickupItem(f, marioEntity, bobombEntity)) {
+                if (BombSmashSystem.TryReturnBomb(f, bobombEntity, marioEntity, attackedFromAbove)) {
+                    // Bomb Smash: landed on a lit bomb = sent back
+                } else if (mario->CanPickupItem(f, marioEntity, bobombEntity)) {
                     // Pickup by player
                     bobombHoldable->Pickup(f, bobombEntity, marioEntity);
                 } else {

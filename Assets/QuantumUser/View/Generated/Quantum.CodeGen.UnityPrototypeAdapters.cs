@@ -57,6 +57,9 @@ namespace Quantum.Prototypes.Unity {
     public Byte HitCount;
     [ArrayLengthAttribute(10)]
     public Quantum.QuantumEntityPrototype[] Hits = new Quantum.QuantumEntityPrototype[10];
+    public QBoolean Charging;
+    public Byte ChargeFrames;
+    public FP SwingPower;
     partial void ConvertUser(Quantum.QuantumEntityPrototypeConverter converter, ref Quantum.Prototypes.BatSwingerPrototype prototype);
     public override Quantum.Prototypes.BatSwingerPrototype Convert(Quantum.QuantumEntityPrototypeConverter converter) {
       var result = new Quantum.Prototypes.BatSwingerPrototype();
@@ -65,6 +68,9 @@ namespace Quantum.Prototypes.Unity {
       converter.Convert(this.SwingDuration, out result.SwingDuration);
       converter.Convert(this.HitCount, out result.HitCount);
       converter.Convert(this.Hits, out result.Hits);
+      converter.Convert(this.Charging, out result.Charging);
+      converter.Convert(this.ChargeFrames, out result.ChargeFrames);
+      converter.Convert(this.SwingPower, out result.SwingPower);
       ConvertUser(converter, ref result);
       return result;
     }

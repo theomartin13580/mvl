@@ -20,9 +20,9 @@ MonoBehaviour:
   StageAuthor: 
   MusicComposer: 
   TranslationKey: GOON
-  GroupingTranslationKey: level.header.custom
+  GroupingTranslationKey: level.header.modes
   DiscordStageImage: 
-  SortOrder: 0
+  SortOrder: 7
   Icon: {fileID: 21300000, guid: c8510af529294be40a5f09eeddf3d764, type: 3}
   MainMenuPreviewPrefab: {fileID: 3733484828135373085, guid: ca3c3507779bf1548893acaa1c6e20b6,
     type: 3}
@@ -1561,7 +1561,32 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
+        Value: 4525610627538697003
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
         Value: 0
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 0
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 0
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 0
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 4525610627538697003
     Rotation: 0
     Flags: 0
   - Tile:
@@ -1626,7 +1651,32 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
+        Value: 4525610627538697003
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
         Value: 0
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 0
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 0
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 0
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 4525610627538697003
     Rotation: 0
     Flags: 0
   - Tile:
@@ -1691,7 +1741,7 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 4243311707416368190
     Rotation: 0
     Flags: 0
   - Tile:
@@ -1716,57 +1766,7 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
+        Value: 4243311707416368190
     Rotation: 0
     Flags: 0
   - Tile:
@@ -1926,7 +1926,7 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 4525610627538697003
     Rotation: 0
     Flags: 0
   - Tile:
@@ -1941,7 +1941,7 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 4525610627538697003
     Rotation: 0
     Flags: 0
   - Tile:
@@ -2016,7 +2016,7 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 4243311707416368190
     Rotation: 0
     Flags: 0
   - Tile:
@@ -2031,7 +2031,7 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 4243311707416368190
     Rotation: 0
     Flags: 0
   - Tile:

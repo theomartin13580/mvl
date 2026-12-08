@@ -93,3 +93,9 @@ MonoBehaviour:
   - Asset: {fileID: 11400000, guid: 3b659e259ff946cfbd97ae1b44ef12c6, type: 2}
     Guid:
       Value: 1048576000123456796
+  - Asset: {fileID: 11400000, guid: b4c2f681e3374e56b95705597ceb8922, type: 2}
+    Guid:
+      Value: 1048576000123456850
+  - Asset: {fileID: 11400000, guid: 1c515641599b489ea62ab432c37e79ae, type: 2}
+    Guid:
+      Value: 1048576000123456851

@@ -81,6 +81,9 @@ namespace Quantum.Prototypes {
     public Byte HitCount;
     [ArrayLengthAttribute(10)]
     public MapEntityId[] Hits = new MapEntityId[10];
+    public QBoolean Charging;
+    public Byte ChargeFrames;
+    public FP SwingPower;
     public override Boolean AddToEntity(FrameBase f, EntityRef entity, in PrototypeMaterializationContext context) {
         Quantum.BatSwinger component = default;
         Materialize((Frame)f, ref component, in context);
@@ -94,6 +97,9 @@ namespace Quantum.Prototypes {
         for (int i = 0, count = PrototypeValidator.CheckLength(Hits, 10, in context); i < count; ++i) {
           PrototypeValidator.FindMapEntity(this.Hits[i], in context, out *result.Hits.GetPointer(i));
         }
+        result.Charging = this.Charging;
+        result.ChargeFrames = this.ChargeFrames;
+        result.SwingPower = this.SwingPower;
     }
   }
   [System.SerializableAttribute()]
@@ -187,6 +193,23 @@ namespace Quantum.Prototypes {
         result.ExplosionRadius = this.ExplosionRadius;
         result.Speed = this.Speed;
         result.DetonationFrames = this.DetonationFrames;
+        MaterializeUser(frame, ref result, in context);
+    }
+  }
+  [System.SerializableAttribute()]
+  [Quantum.Prototypes.Prototype(typeof(Quantum.BombPickup))]
+  public unsafe partial class BombPickupPrototype : ComponentPrototype<Quantum.BombPickup> {
+    public Byte Type;
+    public UInt16 LifeFrames;
+    partial void MaterializeUser(Frame frame, ref Quantum.BombPickup result, in PrototypeMaterializationContext context);
+    public override Boolean AddToEntity(FrameBase f, EntityRef entity, in PrototypeMaterializationContext context) {
+        Quantum.BombPickup component = default;
+        Materialize((Frame)f, ref component, in context);
+        return f.Set(entity, component) == SetResult.ComponentAdded;
+    }
+    public void Materialize(Frame frame, ref Quantum.BombPickup result, in PrototypeMaterializationContext context = default) {
+        result.Type = this.Type;
+        result.LifeFrames = this.LifeFrames;
         MaterializeUser(frame, ref result, in context);
     }
   }
@@ -505,6 +528,11 @@ namespace Quantum.Prototypes {
     public Int32 BombKnockbackPercent;
     public Int32 HotPotatoSeconds;
     public Int32 BatKnockbackPercent;
+    public Int32 SmashDamagePercent;
+    public Int32 SmashItemSeconds;
+    public Int32 SmashDoubleJump;
+    public Int32 SmashShield;
+    public Int32 SmashChargedSwing;
     public QBoolean StompRemovesPowerup;
     public QBoolean FusePowerups;
     public QBoolean UpgradePowerups;
@@ -540,6 +568,11 @@ namespace Quantum.Prototypes {
         result.BombKnockbackPercent = this.BombKnockbackPercent;
         result.HotPotatoSeconds = this.HotPotatoSeconds;
         result.BatKnockbackPercent = this.BatKnockbackPercent;
+        result.SmashDamagePercent = this.SmashDamagePercent;
+        result.SmashItemSeconds = this.SmashItemSeconds;
+        result.SmashDoubleJump = this.SmashDoubleJump;
+        result.SmashShield = this.SmashShield;
+        result.SmashChargedSwing = this.SmashChargedSwing;
         result.StompRemovesPowerup = this.StompRemovesPowerup;
         result.FusePowerups = this.FusePowerups;
         result.UpgradePowerups = this.UpgradePowerups;
@@ -1023,6 +1056,23 @@ namespace Quantum.Prototypes {
         result.Asset = this.Asset;
         result.Speed = this.Speed;
         result.Lifetime = this.Lifetime;
+        MaterializeUser(frame, ref result, in context);
+    }
+  }
+  [System.SerializableAttribute()]
+  [Quantum.Prototypes.Prototype(typeof(Quantum.SpecialBomb))]
+  public unsafe partial class SpecialBombPrototype : ComponentPrototype<Quantum.SpecialBomb> {
+    public Byte Type;
+    public QBoolean Exploded;
+    partial void MaterializeUser(Frame frame, ref Quantum.SpecialBomb result, in PrototypeMaterializationContext context);
+    public override Boolean AddToEntity(FrameBase f, EntityRef entity, in PrototypeMaterializationContext context) {
+        Quantum.SpecialBomb component = default;
+        Materialize((Frame)f, ref component, in context);
+        return f.Set(entity, component) == SetResult.ComponentAdded;
+    }
+    public void Materialize(Frame frame, ref Quantum.SpecialBomb result, in PrototypeMaterializationContext context = default) {
+        result.Type = this.Type;
+        result.Exploded = this.Exploded;
         MaterializeUser(frame, ref result, in context);
     }
   }

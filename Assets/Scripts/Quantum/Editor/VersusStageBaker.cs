@@ -161,8 +161,24 @@ namespace NSMB.Quantum {
             }
 
             tilemap.CompressBounds();
-            HashSet<TileBase> usedTiles = new(tilemap.GetTilesBlock(tilemap.cellBounds).Where(t => t));
+            CreateMissingStageTiles(new HashSet<TileBase>(tilemap.GetTilesBlock(tilemap.cellBounds).Where(t => t)));
+        }
 
+        /// <summary>
+        /// Every tile of the project (Resources/Tilemaps) that has no StageTile gets one, with the collision of its
+        /// collider type (e.g. the blue / yellow / red pipe tiles, which had none: no collision once baked).
+        /// </summary>
+        [MenuItem("Tools/MvLO/Create Missing StageTiles For All Tiles (collisions)")]
+        public static void CreateMissingStageTilesForAllTiles() {
+            var allTiles = new HashSet<TileBase>(AssetDatabase.FindAssets("t:TileBase", new[] { "Assets/Resources/Tilemaps" })
+                .Select(AssetDatabase.GUIDToAssetPath)
+                .Distinct()
+                .Select(AssetDatabase.LoadMainAssetAtPath)
+                .OfType<TileBase>());
+            CreateMissingStageTiles(allTiles);
+        }
+
+        private static void CreateMissingStageTiles(HashSet<TileBase> usedTiles) {
             var existing = new HashSet<TileBase>(AssetDatabase.FindAssets($"t:{typeof(StageTile).Name}")
                 .Select(AssetDatabase.GUIDToAssetPath)
                 .SelectMany(AssetDatabase.LoadAllAssetsAtPath)

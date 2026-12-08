@@ -75,6 +75,21 @@ namespace NSMB.UI.MainMenu.Submenus.InRoom {
             case CommandChangeRules.Rules.BatKnockbackPercent:
                 cmd.BatKnockbackPercent = (int) value;
                 break;
+            case CommandChangeRules.Rules.SmashDamagePercent:
+                cmd.SmashDamagePercent = (int) value;
+                break;
+            case CommandChangeRules.Rules.SmashItemSeconds:
+                cmd.SmashItemSeconds = (int) value;
+                break;
+            case CommandChangeRules.Rules.SmashDoubleJump:
+                cmd.SmashDoubleJump = (int) value;
+                break;
+            case CommandChangeRules.Rules.SmashShield:
+                cmd.SmashShield = (int) value;
+                break;
+            case CommandChangeRules.Rules.SmashChargedSwing:
+                cmd.SmashChargedSwing = (int) value;
+                break;
             }
 
             QuantumGame game = QuantumRunner.DefaultGame;

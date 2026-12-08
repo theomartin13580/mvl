@@ -1,0 +1,5 @@
+// "Smash Bros" gamemode (see SmashBrosGamemode / TripleTSystem).
+
+global {
+	int SmashItemTimer; // frames before the next item falls from the sky
+}

@@ -66,6 +66,12 @@ struct GameRules {
 	int BombKnockbackPercent; // only for Bomb Smash: strength of the explosion push, in % (100 = normal, 0 = none)
 	int HotPotatoSeconds; // only for Hot Potato: seconds before the virus carrier explodes
 	int BatKnockbackPercent; // only for Triple T: strength of the bat hit, in % (100 = normal)
+	// only for Smash Bros (see SmashBrosGamemode)
+	int SmashDamagePercent; // multiplier of the % dealt by hits, in % (100 = normal)
+	int SmashItemSeconds; // an item falls from the sky every X seconds. 0 = no items
+	int SmashDoubleJump; // 1 = on, 0 = off
+	int SmashShield; // 1 = on, 0 = off
+	int SmashChargedSwing; // 1 = on, 0 = off
 	bool StompRemovesPowerup; // being stomped by an opponent costs one bonus (never kills)
 	bool FusePowerups; // a size (small / mini / big) + up to two abilities at once, see PowerupFusion
 	bool UpgradePowerups; // collecting a power you already have upgrades it (4 fireballs, even smaller mini...), see PowerupFusion

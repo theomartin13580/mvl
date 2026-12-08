@@ -6,6 +6,10 @@ component BatSwinger {
 	byte SwingDuration;   // length of the current swing, in frames (used by the view)
 	byte HitCount;
 	array<EntityRef>[10] Hits; // players already hit by the current swing
+	// Smash Bros charged swing: hold the button to charge, release to swing (see TripleTSystem)
+	bool Charging;
+	byte ChargeFrames;
+	FP SwingPower; // damage / launch multiplier of the current swing (0 = 1)
 }
 
 event BatSwung {

@@ -95,6 +95,11 @@ MonoBehaviour:
     - rid: 4289493978656538632
     - rid: 4289493978656538633
     - rid: 4289493978656538634
+  - Components:
+    - rid: 7617861116412035072
+    - rid: 7617861116412035073
+    - rid: 7617861116412035074
+    - rid: 7617861116412035075
   SerializedTriangleDataUncompressedSize: 8
   references:
     version: 2
@@ -500,6 +505,70 @@ MonoBehaviour:
             RawValue: -278388
           Y:
             RawValue: -245034
+    - rid: 7617861116412035072
+      type: {class: Transform2DPrototype, ns: Quantum.Prototypes, asm: Quantum.Engine}
+      data:
+        Position:
+          X:
+            RawValue: -245760
+          Y:
+            RawValue: -245760
+        Rotation:
+          RawValue: 0
+    - rid: 7617861116412035073
+      type: {class: PhysicsCollider2DPrototype, ns: Quantum.Prototypes, asm: Quantum.Engine}
+      data:
+        ShapeConfig:
+          ShapeType: 8
+          PolygonCollider:
+            Id:
+              Value: 0
+          CircleRadius:
+            RawValue: 32768
+          CapsuleSize:
+            X:
+              RawValue: 65536
+            Y:
+              RawValue: 131072
+          EdgeExtent:
+            RawValue: 16384
+          BoxExtents:
+            X:
+              RawValue: 32768
+            Y:
+              RawValue: 32768
+          PositionOffset:
+            X:
+              RawValue: 0
+            Y:
+              RawValue: 16384
+          RotationOffset:
+            RawValue: 0
+          UserTag: 0
+          IsPersistent: 1
+          CompoundShapes: []
+        Layer: 0
+        IsTrigger: 0
+        PhysicsMaterial:
+          Id:
+            Value: 0
+    - rid: 7617861116412035074
+      type: {class: PhysicsCallbacks2DPrototype, ns: Quantum.Prototypes, asm: Quantum.Engine}
+      data:
+        CallbackFlags:
+          Value: 0
+    - rid: 7617861116412035075
+      type: {class: DonutBlockPrototype, ns: Quantum.Prototypes, asm: Quantum.Simulation}
+      data:
+        FramesUntilFall: 48
+        FramesUntilRespawn: 180
+        FallSpeed:
+          RawValue: 245760
+        Origin:
+          X:
+            RawValue: -245760
+          Y:
+            RawValue: -245760
     - rid: 8749260584995782656
       type: {class: Transform2DPrototype, ns: Quantum.Prototypes, asm: Quantum.Engine}
       data:

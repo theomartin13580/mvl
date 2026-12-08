@@ -48,6 +48,10 @@ public class MvLMapCreateWindow : EditorWindow {
         EditorGUILayout.LabelField("Map Name: ");
         mapName = EditorGUILayout.TextField(mapName);
         EditorGUILayout.EndHorizontal();
+        string fileName = ToFileName(mapName);
+        EditorGUILayout.HelpBox(string.IsNullOrEmpty(fileName)
+            ? "Tape un nom de map."
+            : $"Nom dans le menu : {mapName?.Trim()}\nFichier : {fileName}.unity", MessageType.None);
         if (GUILayout.Button("Create Map")) {
             if (CreateNewMap()) {
                 Close();
@@ -57,23 +61,50 @@ public class MvLMapCreateWindow : EditorWindow {
         EditorGUILayout.EndVertical();
     }
 
+    /// <summary>
+    /// Turns any typed name into a safe file name: accents removed, spaces -> '_', other symbols dropped.
+    /// </summary>
+    private static string ToFileName(string name) {
+        if (string.IsNullOrWhiteSpace(name)) {
+            return "";
+        }
+        string decomposed = name.Trim().Normalize(System.Text.NormalizationForm.FormD);
+        var sb = new System.Text.StringBuilder();
+        foreach (char c in decomposed) {
+            if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.NonSpacingMark) {
+                continue; // accent
+            }
+            if (c < 128 && (char.IsLetterOrDigit(c) || c == '_' || c == '-')) {
+                sb.Append(c);
+            } else if (char.IsWhiteSpace(c)) {
+                sb.Append('_');
+            }
+        }
+        return sb.ToString().Trim('_', '-');
+    }
+
     public bool CreateNewMap() {
-        mapName = mapName?.Trim();
-        if (string.IsNullOrEmpty(mapName) || mapName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || mapName.Contains(' ')) {
-            Debug.LogError("Invalid map name: use letters/numbers only, without spaces.");
+        string displayName = mapName?.Trim();
+        string fileName = ToFileName(displayName);
+        if (string.IsNullOrEmpty(fileName)) {
+            EditorUtility.DisplayDialog("Nouvelle map", "Tape un nom de map (au moins une lettre ou un chiffre).", "OK");
             return false;
         }
 
-        string newScenePath = $"Assets/Scenes/Levels/{mapName}.unity";
-        if (AssetDatabase.AssetPathExists(newScenePath)) {
-            Debug.LogError($"A stage called {mapName} already exists.");
+        string newScenePath = $"Assets/Scenes/Levels/{fileName}.unity";
+        if (AssetDatabase.AssetPathExists(newScenePath)
+            || AssetDatabase.IsValidFolder($"Assets/QuantumUser/Resources/AssetObjects/Maps/{fileName}")) {
+            EditorUtility.DisplayDialog("Nouvelle map", $"Une map nommée « {fileName} » existe déjà. Choisis un autre nom.", "OK");
             return false;
         }
+
+        // Files use the safe name; the menu shows the name as typed.
+        mapName = fileName;
 
         Directory.CreateDirectory($"Assets/QuantumUser/Resources/AssetObjects/Maps/{mapName}");
 
         if (!AssetDatabase.CopyAsset("Assets/Scenes/LevelTemplate.unity", newScenePath)) {
-            Debug.LogError("Failed to duplicate template assets.");
+            EditorUtility.DisplayDialog("Nouvelle map", "Impossible de copier le modèle Assets/Scenes/LevelTemplate.unity (vérifie qu'il existe).", "OK");
             return false;
         }
 
@@ -82,8 +113,8 @@ public class MvLMapCreateWindow : EditorWindow {
         VersusStageData stage = ScriptableObject.CreateInstance<VersusStageData>();
         stage.name = mapName + "Stage";
         // No translation entry needed: a missing translation key is displayed as-is, so the map shows its own name.
-        stage.TranslationKey = mapName;
-        stage.GroupingTranslationKey = "level.header.custom";
+        stage.TranslationKey = displayName;
+        stage.GroupingTranslationKey = "level.header.modes"; // "Maps des modes ajoutes" group
         stage.SpawnpointArea = new FPVector2(2, 1);
 
         // Borrow music from an existing map so the new one isn't silent (change it later in the Inspector).

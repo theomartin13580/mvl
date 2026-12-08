@@ -3,12 +3,13 @@ using UnityEngine;
 
 namespace NSMB.Entities.Player {
     /// <summary>
-    /// 3D look of the "more powerups" (see the simulation's MorePowerups), built from simple generated shapes:
-    ///  - Cape: a red / yellow cape hanging from the shoulders, flapping with speed, spread out when gliding;
-    ///  - Sticky Bomb: a lit bob-omb stuck on the head, blinking faster before it explodes;
-    ///  - Cloud: a white cloud under the feet;
-    ///  - Ice Shield: a block of ice around the player;
-    ///  - Pipe: the placed pipe (visible to everyone);
+    /// Look of the "more powerups" (see the simulation's MorePowerups). Uses the game's own art when it can
+    /// (sprites of the stage prefabs, loaded from Resources), generated 3D shapes otherwise:
+    ///  - Cape: a red / yellow cape hanging from the shoulders, flapping with speed, spread out when gliding (3D);
+    ///  - Sticky Bomb: the stages' Bob-omb stuck on the head, flashing red faster and faster before it explodes;
+    ///  - Cloud: the Sky stages' cloud platform under the feet;
+    ///  - Ice Shield: the Ice Flower's frozen cube around the player;
+    ///  - Pipe: a short green pipe where it was placed (visible to everyone);
     ///  - Piranha / Red shell / Warp...: sounds.
     /// One per player, created by PlayerNametag.
     /// </summary>
@@ -23,6 +24,17 @@ namespace NSMB.Entities.Player {
         private MaterialPropertyBlock block;
 
         private Transform cape, bomb, bombSpark, cloud, ice, pipe;
+        // Smash Bros shield bubble
+        private Transform smashShield;
+        private MeshRenderer smashShieldRenderer;
+        // Sprite versions, using the game's own art (null if the art couldn't be loaded: 3D fallback shapes are used)
+        private SpriteRenderer bombSprite, cloudSprite, iceSprite, pipeSprite;
+
+        // Game prefabs (in a Resources folder) whose sprite + material are reused for the effects.
+        private const string CloudArt = "EntityPrototypes/World/CloudPlatform";
+        private const string IceArt = "EntityPrototypes/IceBlock";
+        private const string PipeArt = "EntityPrototypes/World/BreakablePipe";
+        private const string BombArt = "EntityPrototypes/Enemy/Bobomb";
         private Transform armL, armR, head, legL, legR;
         private GameObject cachedModel;
         private float capeFlap, capeOpen;
@@ -42,6 +54,37 @@ namespace NSMB.Entities.Player {
         private void Build() {
             // Cape
             cape = NewMesh("Cape", GetCapeMesh(), GetLit(), new Color(0.9f, 0.1f, 0.1f));
+
+            // Smash Bros shield: a see-through bubble around the player
+            smashShield = Primitive("SmashShield", PrimitiveType.Sphere, GetTransparent(), new Color(0.35f, 0.6f, 1f, 0.4f));
+            smashShieldRenderer = smashShield.GetComponent<MeshRenderer>();
+            SetActive(smashShield, false);
+
+            // Game-art versions (same look as the cloud platforms, ice blocks, pipes and Bob-ombs of the stages)
+            cloudSprite = SpriteFrom("Cloud", CloudArt, new Vector2(2, 1));
+            iceSprite = SpriteFrom("IceShield", IceArt, new Vector2(1, 1));
+            pipeSprite = SpriteFrom("PipeMarker", PipeArt, new Vector2(2, 2));
+            bombSprite = SpriteFrom("StickyBomb", BombArt, null);
+            if (cloudSprite && iceSprite && pipeSprite && bombSprite) {
+                cloud = cloudSprite.transform;
+                ice = iceSprite.transform;
+                pipe = pipeSprite.transform;
+                bomb = bombSprite.transform;
+                SetActive(cape, false);
+                SetActive(bomb, false);
+                SetActive(cloud, false);
+                SetActive(ice, false);
+                SetActive(pipe, false);
+                return;
+            }
+            // Fallback: generated 3D shapes
+            foreach (SpriteRenderer sr in new[] { cloudSprite, iceSprite, pipeSprite, bombSprite }) {
+                if (sr) {
+                    Destroy(sr.gameObject);
+                }
+            }
+            cloudSprite = iceSprite = pipeSprite = bombSprite = null;
+
             // Sticky bomb: black ball, little fuse, spark
             bomb = Primitive("StickyBomb", PrimitiveType.Sphere, GetLit(), new Color(0.12f, 0.12f, 0.15f));
             Transform fuse = Primitive("Fuse", PrimitiveType.Cylinder, GetLit(), new Color(0.85f, 0.75f, 0.55f));
@@ -90,6 +133,48 @@ namespace NSMB.Entities.Player {
             SetActive(cloud, false);
             SetActive(ice, false);
             SetActive(pipe, false);
+        }
+
+        /// <summary>
+        /// A sprite using the art (sprite, material, draw mode, sorting) of a game prefab found in Resources.
+        /// </summary>
+        private SpriteRenderer SpriteFrom(string name, string resourcePath, Vector2? size) {
+            GameObject template = Resources.Load<GameObject>(resourcePath);
+            SpriteRenderer source = template ? template.GetComponentInChildren<SpriteRenderer>(true) : null;
+            if (!source || !source.sprite) {
+                return null;
+            }
+            GameObject go = new(name);
+            go.transform.SetParent(transform, false);
+            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = source.sprite;
+            sr.sharedMaterial = source.sharedMaterial;
+            sr.drawMode = source.drawMode;
+            if (size.HasValue && sr.drawMode != SpriteDrawMode.Simple) {
+                sr.size = size.Value;
+            }
+            sr.sortingLayerID = source.sortingLayerID;
+            sr.sortingOrder = source.sortingOrder;
+            sr.color = source.color;
+            return sr;
+        }
+
+        /// <summary>
+        /// Places a sprite so that the middle of its bottom edge is at 'bottomCenter', whatever its pivot.
+        /// </summary>
+        private static void PlaceBottomCenter(SpriteRenderer sr, Vector3 bottomCenter) {
+            Bounds local = sr.localBounds;
+            Vector3 offset = Vector3.Scale(new Vector3(local.center.x, local.min.y, 0), sr.transform.lossyScale);
+            sr.transform.position = bottomCenter - offset;
+        }
+
+        /// <summary>
+        /// Places a sprite so that its center is at 'center', whatever its pivot.
+        /// </summary>
+        private static void PlaceCenter(SpriteRenderer sr, Vector3 center) {
+            Bounds local = sr.localBounds;
+            Vector3 offset = Vector3.Scale(new Vector3(local.center.x, local.center.y, 0), sr.transform.lossyScale);
+            sr.transform.position = center - offset;
         }
 
         private Transform Primitive(string name, PrimitiveType type, Material material, Color color) {
@@ -164,22 +249,39 @@ namespace NSMB.Entities.Player {
             if (hasBomb) {
                 float headSize = armL && armR ? Vector3.Distance(armL.position, armR.position) : 0.3f;
                 Vector3 top = head ? head.position + modelRoot.transform.up * headSize * 0.9f : playerPos + Vector3.up;
-                bomb.position = top;
-                bomb.rotation = Quaternion.LookRotation(Vector3.back, Vector3.up);
                 float seconds = mario->StickyBombFrames / 60f;
                 float blink = seconds < 1 ? 16 : seconds < 2 ? 8 : 4;
-                float pulse = 1f + (Mathf.Sin(Time.time * blink * Mathf.PI) > 0 ? 0.12f : 0);
-                bomb.localScale = Vector3.one * headSize * 0.9f * pulse;
-                bombSpark.localScale = Vector3.one * (0.2f + Random.value * 0.15f);
+                bool flash = Mathf.Sin(Time.time * blink * Mathf.PI) > 0;
+                if (bombSprite) {
+                    // The stage's Bob-omb, lit: flashes red faster and faster before exploding
+                    bomb.rotation = Quaternion.identity;
+                    bomb.localScale = Vector3.one * (flash ? 0.62f : 0.55f);
+                    bombSprite.color = flash ? new Color(1f, 0.45f, 0.4f) : Color.white;
+                    bombSprite.flipX = !mario->FacingRight;
+                    PlaceCenter(bombSprite, new Vector3(top.x, top.y + 0.2f, playerPos.z - 0.6f));
+                } else {
+                    bomb.position = top;
+                    bomb.rotation = Quaternion.LookRotation(Vector3.back, Vector3.up);
+                    bomb.localScale = Vector3.one * headSize * 0.9f * (flash ? 1.12f : 1f);
+                    bombSpark.localScale = Vector3.one * (0.2f + Random.value * 0.15f);
+                }
             }
 
             // Cloud
             bool hasCloud = mario->CloudFrames > 0 && !hidden;
             SetActive(cloud, hasCloud);
             if (hasCloud) {
-                cloud.position = playerPos + new Vector3(0, -0.05f, 0.2f);
-                float s = mario->CloudFrames < 20 ? mario->CloudFrames / 20f : 1f;
-                cloud.localScale = Vector3.one * (mario->CurrentPowerupState == PowerupState.MiniMushroom ? 0.5f : 1f) * s;
+                float grow = mario->CloudFrames < 20 ? mario->CloudFrames / 20f : 1f;
+                float size = (mario->CurrentPowerupState == PowerupState.MiniMushroom ? 0.5f : 1f) * grow;
+                if (cloudSprite) {
+                    // Same cloud as the Sky stages' cloud platforms, the player standing on top of it
+                    cloud.rotation = Quaternion.identity;
+                    cloud.localScale = Vector3.one * size;
+                    PlaceBottomCenter(cloudSprite, new Vector3(playerPos.x, playerPos.y - 0.75f * size, playerPos.z + 0.2f));
+                } else {
+                    cloud.position = playerPos + new Vector3(0, -0.05f, 0.2f);
+                    cloud.localScale = Vector3.one * size;
+                }
             }
 
             // Ice shield
@@ -190,9 +292,35 @@ namespace NSMB.Entities.Player {
                 if (mario->CurrentPowerupState == PowerupState.MegaMushroom) {
                     height = 4f;
                 }
-                ice.position = playerPos + new Vector3(0, height * 0.5f, 0);
-                ice.rotation = Quaternion.identity;
-                ice.localScale = new Vector3(height * 0.85f, height + 0.1f, 0.6f);
+                if (iceSprite) {
+                    // Same frozen cube as the ice blocks of the Ice Flower
+                    ice.rotation = Quaternion.identity;
+                    ice.localScale = Vector3.one;
+                    iceSprite.size = new Vector2(height * 0.85f, height + 0.1f);
+                    PlaceBottomCenter(iceSprite, new Vector3(playerPos.x, playerPos.y - 0.05f, playerPos.z - 0.5f));
+                } else {
+                    ice.position = playerPos + new Vector3(0, height * 0.5f, 0);
+                    ice.rotation = Quaternion.identity;
+                    ice.localScale = new Vector3(height * 0.85f, height + 0.1f, 0.6f);
+                }
+            }
+
+            // Smash Bros shield: shrinks and turns red as it wears down
+            SmashBrosGamemode smash = null;
+            bool hasShield = mario->IsShielding && !hidden && SmashBrosGamemode.TryGet(f, out smash);
+            SetActive(smashShield, hasShield);
+            if (hasShield) {
+                float health = Mathf.Clamp01(mario->ShieldHealth.AsFloat / Mathf.Max(1f, smash.ShieldMaxHealth.AsFloat));
+                float playerHeight = f.Unsafe.GetPointer<PhysicsCollider2D>(entity)->Shape.Box.Extents.Y.AsFloat * 2;
+                float size = Mathf.Max(0.6f, playerHeight * 1.4f) * Mathf.Lerp(0.55f, 1f, health);
+                smashShield.position = playerPos + new Vector3(0, playerHeight * 0.5f, -0.4f);
+                smashShield.rotation = Quaternion.identity;
+                smashShield.localScale = new Vector3(size, size, size * 0.3f);
+                Color color = Color.Lerp(new Color(1f, 0.25f, 0.2f, 0.5f), new Color(0.35f, 0.6f, 1f, 0.4f), health);
+                block.Clear();
+                block.SetColor("_BaseColor", color);
+                block.SetColor("_Color", color);
+                smashShieldRenderer.SetPropertyBlock(block);
             }
 
             // Pipe marker
@@ -200,8 +328,15 @@ namespace NSMB.Entities.Player {
             SetActive(pipe, hasPipe);
             if (hasPipe) {
                 Vector3 pos = mario->PipePosition.ToUnityVector3();
-                pipe.position = new Vector3(pos.x, pos.y, playerPos.z + 0.3f);
-                pipe.localScale = Vector3.one * 0.55f;
+                if (pipeSprite) {
+                    // A short green pipe, like the stages' pipes, standing on the ground where it was placed
+                    pipe.rotation = Quaternion.identity;
+                    pipe.localScale = Vector3.one * 0.5f;
+                    PlaceBottomCenter(pipeSprite, new Vector3(pos.x, pos.y, playerPos.z + 0.3f));
+                } else {
+                    pipe.position = new Vector3(pos.x, pos.y, playerPos.z + 0.3f);
+                    pipe.localScale = Vector3.one * 0.55f;
+                }
             }
         }
 

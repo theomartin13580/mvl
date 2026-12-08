@@ -34,7 +34,8 @@ namespace Quantum {
     ///  - ability while Mini or while having an ability: becomes the fused ability (the old fused one goes in reserve);
     ///  - Mini Mushroom while having an ability: you become mini and keep that ability (fused);
     ///  - anything else: normal game rules.
-    /// Taking a hit removes one ability at a time (as Mini you still die in one hit).
+    /// Taking a hit removes one ability at a time: first the upgrade, then the fused ability (also as Mini:
+    /// Mini + Shell -> Mini), then the main one. A Mini with no fused ability still dies in one hit.
     /// With the Mega Mushroom, the abilities of IsActiveDuringMega keep working (e.g. Mega + Bat).
     /// "Upgrade powerups" rule: collecting a power you already have upgrades it (see PowerupAsset.TryUpgrade).
     /// </summary>
@@ -80,49 +81,32 @@ namespace Quantum {
 
         /// <summary>
         /// Abilities used with the powerup button. Passive ones (shell, BBL, bounce, magnet, spiny, gold coin,
-        /// sticky bomb, fire snake) don't need it.
+        /// fire snake) don't need it.
         /// </summary>
         public static bool IsButtonPower(PowerupState state) {
             return state is PowerupState.FireFlower or PowerupState.IceFlower or PowerupState.HammerSuit
                 or PowerupState.PropellerMushroom or PowerupState.BobombPower or PowerupState.BatPower
                 or PowerupState.BulletBillPower or PowerupState.BooPower or PowerupState.PowPower
                 or PowerupState.RedShellPower or PowerupState.CapePower or PowerupState.WarpPower or PowerupState.PipePower
-                or PowerupState.IceShieldPower or PowerupState.PiranhaPower or PowerupState.CloudPower;
+                or PowerupState.IceShieldPower or PowerupState.PiranhaPower or PowerupState.CloudPower
+                or PowerupState.StickyBombPower;
         }
 
         /// <summary>
-        /// With two powers that both use the powerup button: the button uses the main power,
-        /// Up + the button uses the second (fused) one. With only one, any powerup button works.
+        /// Powerup button press for a power. With two powers that both use the button, one press triggers both
+        /// (e.g. Fire Flower + Bat: a fireball and a swing at once). Each power keeps its own cooldown
+        /// (see SpecialPowerupSystem and MarioPlayer.CustomThrowCooldownFrames).
         /// </summary>
         public static bool ButtonPressed(MarioPlayer* mario, PowerupState state, in Input input) {
-            PowerupState fused = ActiveFused(mario);
-            bool isFusedSlot = state == fused && state != mario->CurrentPowerupState;
-            PowerupState other = isFusedSlot ? mario->CurrentPowerupState : fused;
-            bool shared = other != PowerupState.NoPowerup && other != state && IsButtonPower(other);
-            if (!shared) {
-                return input.PowerupAction.WasPressed || input.FireballPowerupAction.WasPressed;
-            }
-            if (isFusedSlot) {
-                return input.PowerupAction.WasPressed && input.Up.IsDown;
-            }
-            return (input.PowerupAction.WasPressed && !input.Up.IsDown)
-                || (input.FireballPowerupAction.WasPressed && !IsProjectile(other));
+            return input.PowerupAction.WasPressed || input.FireballPowerupAction.WasPressed;
         }
 
         /// <summary>
-        /// For the vanilla abilities (fire, ice, hammer, propeller): true if this powerup button press is for the
-        /// custom power in the other slot, so the vanilla ability must ignore it.
+        /// For the vanilla abilities (fire, ice, hammer, propeller): true if this powerup button press belongs only
+        /// to the power in the other slot. Since one press now triggers every power, it never does.
         /// </summary>
         public static bool ButtonTakenByOther(MarioPlayer* mario, PowerupState vanilla, in Input input) {
-            if (vanilla == PowerupState.NoPowerup) {
-                return false;
-            }
-            PowerupState other = vanilla == mario->CurrentPowerupState ? ActiveFused(mario) : mario->CurrentPowerupState;
-            if (other == PowerupState.NoPowerup || other == vanilla || !IsButtonPower(other)
-                || IsProjectile(other) || other == PowerupState.PropellerMushroom) {
-                return false;
-            }
-            return !ButtonPressed(mario, vanilla, input);
+            return false;
         }
 
         /// <summary>

@@ -1,4 +1,5 @@
 using Photon.Deterministic;
+using System;
 
 namespace Quantum {
     /// <summary>
@@ -21,6 +22,8 @@ namespace Quantum {
             // Red shells chasing players, planted piranha plants
             MorePowerups.UpdateRedShells(f);
             MorePowerups.CleanupPiranhas(f);
+            // Thrown sticky bombs sticking to the opponents they touch
+            MorePowerups.UpdateThrownStickyBombs(f);
 
             foreach ((var entity, var mario) in f.Unsafe.GetComponentBlockIterator<MarioPlayer>()) {
                 // "Fuse powerups" rule: keep the main / fused states consistent.
@@ -42,12 +45,25 @@ namespace Quantum {
                 }
 
                 MorePowerups.UpdateTimers(f, entity, mario);
+                QuantumUtils.Decrement(ref mario->CustomThrowCooldownFrames);
 
                 // Main state, then the fused ability (both can be custom powers, e.g. Bob-omb + Bat).
+                // One button press triggers both powers: the fused one checks the cooldowns as they were before
+                // the main one fired this frame, then the longest of the two cooldowns is kept.
+                ushort itemCooldownBefore = mario->ItemCooldownFrames;
+                byte throwCooldownBefore = mario->CustomThrowCooldownFrames;
                 UpdateSpecialPower(f, entity, mario, mario->CurrentPowerupState, tripleT);
                 PowerupState fused = PowerupFusion.ActiveFused(mario);
                 if (fused != mario->CurrentPowerupState) {
+                    ushort itemCooldownMain = mario->ItemCooldownFrames;
+                    byte throwCooldownMain = mario->CustomThrowCooldownFrames;
+                    mario->ItemCooldownFrames = itemCooldownBefore;
+                    mario->CustomThrowCooldownFrames = throwCooldownBefore;
+
                     UpdateSpecialPower(f, entity, mario, fused, tripleT);
+
+                    mario->ItemCooldownFrames = Math.Max(mario->ItemCooldownFrames, itemCooldownMain);
+                    mario->CustomThrowCooldownFrames = Math.Max(mario->CustomThrowCooldownFrames, throwCooldownMain);
                 }
             }
         }
@@ -66,7 +82,7 @@ namespace Quantum {
                     MorePowerups.UpdatePower(f, asset, entity, mario, state);
                     return;
                 }
-                // With two powers on the button: button = main power, Up + button = second power
+                // With two powers on the button, one press triggers both (PowerupFusion.ButtonPressed)
                 bool pressed = mario->PlayerRef.IsValid && PowerupFusion.ButtonPressed(mario, state, *f.GetPlayerInput(mario->PlayerRef));
 
                 switch (state) {
@@ -80,6 +96,7 @@ namespace Quantum {
                         MaxBombs = asset.MaxActiveProjectiles * (mario->IsUpgraded(PowerupState.BobombPower) ? 2 : 1), // "Upgrade powerups"
                         SpeedX = asset.ThrowSpeedX,
                         SpeedY = asset.ThrowSpeedY,
+                        UseCustomCooldown = true,
                     }, entity, mario);
                     break;
 
@@ -140,7 +157,7 @@ namespace Quantum {
                 return;
             }
 
-            if (mario->ProjectileDelayFrames > 0
+            if (mario->CustomThrowCooldownFrames > 0
                 || mario->IsInKnockback
                 || mario->IsGroundpounding
                 || mario->MegaMushroomStartFrames > 0
@@ -178,7 +195,7 @@ namespace Quantum {
             newBill->LifetimeFrames = (ushort) FPMath.Clamp(FPMath.RoundToInt(asset.BulletBillLifetimeSeconds * f.UpdateRate), 1, ushort.MaxValue);
             billTransform->Position = marioTransform->Position + marioShape.Centroid + new FPVector2(right ? FP._0_50 : -FP._0_50, -FP._0_10);
 
-            mario->ProjectileDelayFrames = asset.UseCooldownFrames;
+            mario->CustomThrowCooldownFrames = asset.UseCooldownFrames;
             f.Events.MarioPlayerThrewObject(marioEntity, billEntity);
         }
     }

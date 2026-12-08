@@ -32,9 +32,220 @@ namespace Quantum {
                 ExplosionRadius = gamemode.ExplosionRadius,
             };
             foreach ((var marioEntity, var mario) in f.Unsafe.GetComponentBlockIterator<MarioPlayer>()) {
-                TryThrowBomb(f, settings, marioEntity, mario);
+                if (mario->IsDead || mario->IsRespawning) {
+                    // New life: knockback % back to 0, the special bomb is lost
+                    mario->SmashDamage = 0;
+                    mario->BombSmashSpecial = 0;
+                    continue;
+                }
+                if (TryThrowBomb(f, settings, marioEntity, mario, out EntityRef bomb) && mario->BombSmashSpecial != 0) {
+                    MakeSpecial(f, gamemode, bomb, (BombSmashGamemode.SpecialBombType) mario->BombSmashSpecial);
+                    mario->BombSmashSpecial = 0;
+                }
             }
+
+            UpdateThrownBombs(f, gamemode);
+            UpdatePickups(f, gamemode);
             // Exploded thrown bombs are cleaned up by SpecialPowerupSystem (always enabled).
+        }
+
+        //---Special bombs
+        private static void MakeSpecial(Frame f, BombSmashGamemode gamemode, EntityRef bomb, BombSmashGamemode.SpecialBombType type) {
+            if (!f.Unsafe.TryGetPointer(bomb, out Bobomb* bobomb) || !f.Unsafe.TryGetPointer(bomb, out Enemy* enemy)) {
+                return;
+            }
+            f.Add(bomb, new SpecialBomb { Type = (byte) type });
+            switch (type) {
+            case BombSmashGamemode.SpecialBombType.Mega:
+                bobomb->ExplosionRadius *= gamemode.MegaRadiusMultiplier;
+                break;
+            case BombSmashGamemode.SpecialBombType.Sticky:
+                enemy->IgnorePlayerWhenRespawning = true; // sticky bomb (MorePowerups.UpdateThrownStickyBombs)
+                break;
+            }
+        }
+
+        private static BombSmashGamemode.SpecialBombType GetSpecialType(Frame f, EntityRef bomb) {
+            return f.Unsafe.TryGetPointer(bomb, out SpecialBomb* special) ? (BombSmashGamemode.SpecialBombType) special->Type : BombSmashGamemode.SpecialBombType.None;
+        }
+
+        /// <summary>
+        /// Thrown bombs: bounce on the ground; exploded cluster bombs split into small bombs.
+        /// </summary>
+        private static void UpdateThrownBombs(Frame f, BombSmashGamemode gamemode) {
+            Span<EntityRef> clusters = stackalloc EntityRef[8];
+            int clusterCount = 0;
+
+            foreach ((var entity, var bobomb) in f.Unsafe.GetComponentBlockIterator<Bobomb>()) {
+                if (f.Has<BombPickup>(entity)
+                    || !f.Unsafe.TryGetPointer(entity, out Enemy* enemy)
+                    || !IsThrownBomb(f, entity, enemy)) {
+                    continue;
+                }
+
+                if (f.Unsafe.TryGetPointer(entity, out SpecialBomb* special) && !special->Exploded && enemy->IsDead && !enemy->IsActive) {
+                    special->Exploded = true;
+                    if ((BombSmashGamemode.SpecialBombType) special->Type == BombSmashGamemode.SpecialBombType.Cluster && clusterCount < clusters.Length) {
+                        clusters[clusterCount++] = entity;
+                    }
+                    continue;
+                }
+
+                if (!enemy->IsAlive || bobomb->CurrentDetonationFrames == 0 || enemy->IgnorePlayerWhenRespawning
+                    || !f.Unsafe.TryGetPointer(entity, out Holdable* holdable) || f.Exists(holdable->Holder)
+                    || !f.Unsafe.TryGetPointer(entity, out PhysicsObject* physics)) {
+                    continue;
+                }
+                // Bounce
+                if (physics->IsTouchingGround && physics->PreviousFrameVelocity.Y < -gamemode.BounceMinFallSpeed) {
+                    physics->Velocity.Y = -physics->PreviousFrameVelocity.Y * gamemode.BounceFactor;
+                    physics->IsTouchingGround = false;
+                }
+            }
+
+            for (int i = 0; i < clusterCount; i++) {
+                EntityRef entity = clusters[i];
+                var bobomb = f.Unsafe.GetPointer<Bobomb>(entity);
+                FPVector2 position = f.Unsafe.GetPointer<Transform2D>(entity)->Position + new FPVector2(0, FP._0_25);
+                EntityRef owner = f.Unsafe.TryGetPointer(entity, out Holdable* holdable) ? holdable->PreviousHolder : EntityRef.None;
+                FP radius = bobomb->ExplosionRadius * gamemode.ClusterRadiusMultiplier;
+                int count = Math.Max(1, gamemode.ClusterCount);
+                for (int j = 0; j < count; j++) {
+                    // Spread from left to right
+                    FP t = count == 1 ? 0 : (FP) j / (count - 1) * 2 - 1;
+                    SpawnBomb(f, gamemode.BobombPrototype, position, new FPVector2(t * 4, 6 - FPMath.Abs(t)), owner,
+                        (ushort) (gamemode.ClusterFuseFrames + j * 6), radius);
+                }
+            }
+        }
+
+        private static EntityRef SpawnBomb(Frame f, AssetRef<EntityPrototype> prototype, FPVector2 position, FPVector2 velocity,
+            EntityRef owner, ushort fuseFrames, FP radius) {
+
+            if (!prototype.IsValid) {
+                return EntityRef.None;
+            }
+            EntityRef entity = f.Create(prototype);
+            if (!f.Unsafe.TryGetPointer(entity, out Bobomb* bobomb)
+                || !f.Unsafe.TryGetPointer(entity, out Enemy* enemy)
+                || !f.Unsafe.TryGetPointer(entity, out Holdable* holdable)
+                || !f.Unsafe.TryGetPointer(entity, out PhysicsObject* physics)) {
+                f.Destroy(entity);
+                return EntityRef.None;
+            }
+            enemy->Spawnpoint = position;
+            enemy->Respawn(f, entity);
+            enemy->Spawnpoint = FPVector2.Zero;
+            enemy->DisableRespawning = true;
+            enemy->IgnoreOffscreen = true;
+            enemy->FacingRight = velocity.X >= 0;
+            if (radius > 0) {
+                bobomb->ExplosionRadius = radius;
+            }
+            bobomb->CurrentDetonationFrames = (ushort) Math.Max(1, (int) fuseFrames);
+            holdable->PreviousHolder = owner;
+            physics->Velocity = velocity;
+            if (fuseFrames > 0) {
+                f.Events.BobombLit(entity, false);
+            }
+            return entity;
+        }
+
+        //---Pickups falling from the sky
+        private static void UpdatePickups(Frame f, BombSmashGamemode gamemode) {
+            // Lifetime / collected
+            Span<EntityRef> toDestroy = stackalloc EntityRef[8];
+            int destroyCount = 0;
+            int pickups = 0;
+            foreach ((var entity, var pickup) in f.Unsafe.GetComponentBlockIterator<BombPickup>()) {
+                bool collected = f.Unsafe.TryGetPointer(entity, out Enemy* enemy) && !enemy->IsActive;
+                if ((collected || --pickup->LifeFrames == 0) && destroyCount < toDestroy.Length) {
+                    toDestroy[destroyCount++] = entity;
+                } else {
+                    pickups++;
+                }
+            }
+            for (int i = 0; i < destroyCount; i++) {
+                f.Destroy(toDestroy[i]);
+            }
+
+            // Spawning
+            if (gamemode.SpecialBombIntervalSeconds <= 0 || --f.Global->BombPickupTimer > 0) {
+                return;
+            }
+            int interval = Math.Max(1, FPMath.RoundToInt(gamemode.SpecialBombIntervalSeconds * f.UpdateRate));
+            f.Global->BombPickupTimer = interval + f.RNG->Next(0, interval / 2 + 1);
+            if (pickups >= gamemode.MaxSpecialPickups) {
+                return;
+            }
+            var stage = f.FindAsset<VersusStageData>(f.Map.UserAsset);
+            if (!TripleTSystem.TryFindSkyItemSpot(f, stage, out FPVector2 spot)) {
+                f.Global->BombPickupTimer = f.UpdateRate; // no safe spot: try again in a second
+                return;
+            }
+
+            EntityRef pickupEntity = SpawnBomb(f, gamemode.BobombPrototype, spot, FPVector2.Zero, EntityRef.None, 0, 0);
+            if (!f.Exists(pickupEntity)) {
+                return;
+            }
+            var bomb = f.Unsafe.GetPointer<Bobomb>(pickupEntity);
+            bomb->CurrentDetonationFrames = 0; // not lit
+            bomb->Speed = 0;                    // doesn't walk
+            f.Add(pickupEntity, new BombPickup {
+                Type = (byte) f.RNG->Next(1, BombSmashGamemode.SpecialBombTypeCount + 1),
+                LifeFrames = (ushort) Math.Clamp(FPMath.RoundToInt(gamemode.PickupLifeSeconds * f.UpdateRate), 1, ushort.MaxValue),
+            });
+        }
+
+        /// <summary>
+        /// Called by BobombSystem when a player touches a Bob-omb: special bomb pickups give one special throw.
+        /// </summary>
+        public static bool TryCollectPickup(Frame f, EntityRef bombEntity, EntityRef marioEntity) {
+            if (!f.Unsafe.TryGetPointer(bombEntity, out BombPickup* pickup)) {
+                return false;
+            }
+            var enemy = f.Unsafe.GetPointer<Enemy>(bombEntity);
+            var mario = f.Unsafe.GetPointer<MarioPlayer>(marioEntity);
+            if (!enemy->IsActive || mario->IsDead || mario->IsRespawning) {
+                return true; // already taken: no other interaction either
+            }
+            mario->BombSmashSpecial = pickup->Type;
+            enemy->IsActive = false; // destroyed next update (UpdatePickups)
+            enemy->IsDead = true;
+            f.Unsafe.GetPointer<Interactable>(bombEntity)->ColliderDisabled = true;
+            f.Events.BombPickupCollected(marioEntity, pickup->Type);
+            return true;
+        }
+
+        /// <summary>
+        /// Called by BobombSystem when a player lands on a lit bomb: it is sent back the way the player faces,
+        /// and now belongs to them.
+        /// </summary>
+        public static bool TryReturnBomb(Frame f, EntityRef bombEntity, EntityRef marioEntity, bool fromAbove) {
+            if (!fromAbove || !TryGetGamemode(f, out BombSmashGamemode gamemode) || !gamemode.ReturnBombs) {
+                return false;
+            }
+            var mario = f.Unsafe.GetPointer<MarioPlayer>(marioEntity);
+            var marioPhysics = f.Unsafe.GetPointer<PhysicsObject>(marioEntity);
+            if (marioPhysics->IsTouchingGround || marioPhysics->Velocity.Y > 0
+                || !f.Unsafe.TryGetPointer(bombEntity, out Bobomb* bobomb) || bobomb->CurrentDetonationFrames == 0) {
+                return false;
+            }
+
+            int direction = mario->FacingRight ? 1 : -1;
+            var enemy = f.Unsafe.GetPointer<Enemy>(bombEntity);
+            var holdable = f.Unsafe.GetPointer<Holdable>(bombEntity);
+            enemy->FacingRight = direction > 0;
+            holdable->PreviousHolder = marioEntity;
+            holdable->IgnoreOwnerFrames = 15;
+            bobomb->CurrentDetonationFrames = (ushort) Math.Max(bobomb->CurrentDetonationFrames, gamemode.ReturnMinFuseFrames);
+            f.Unsafe.GetPointer<PhysicsObject>(bombEntity)->Velocity = new FPVector2(gamemode.ReturnSpeedX * direction, gamemode.ReturnSpeedY);
+
+            mario->DoEntityBounce = true;
+            mario->IsGroundpounding = false;
+            mario->IsDrilling = false;
+            f.Events.PlayComboSound(bombEntity, 1);
+            return true;
         }
 
         public struct BombThrowSettings {
@@ -44,6 +255,9 @@ namespace Quantum {
             public FP SpeedX, SpeedY;
             public ushort FuseFrames; // 0 = the Bob-omb's own fuse
             public FP ExplosionRadius; // 0 = the Bob-omb's own radius
+            // Powerups: use MarioPlayer.CustomThrowCooldownFrames instead of ProjectileDelayFrames, so a fused
+            // fire flower (or other power) firing on the same button press doesn't block the throw.
+            public bool UseCustomCooldown;
         }
 
         private static bool TryGetGamemode(Frame f, out BombSmashGamemode gamemode) {
@@ -56,6 +270,11 @@ namespace Quantum {
         }
 
         public static bool TryThrowBomb(Frame f, in BombThrowSettings gamemode, EntityRef marioEntity, MarioPlayer* mario) {
+            return TryThrowBomb(f, gamemode, marioEntity, mario, out _);
+        }
+
+        public static bool TryThrowBomb(Frame f, in BombThrowSettings gamemode, EntityRef marioEntity, MarioPlayer* mario, out EntityRef thrownBomb) {
+            thrownBomb = EntityRef.None;
             if (!mario->PlayerRef.IsValid || mario->IsDead || mario->IsRespawning || !gamemode.Prototype.IsValid) {
                 return false;
             }
@@ -65,7 +284,8 @@ namespace Quantum {
                 return false;
             }
 
-            if (mario->ProjectileDelayFrames > 0
+            byte cooldown = gamemode.UseCustomCooldown ? mario->CustomThrowCooldownFrames : mario->ProjectileDelayFrames;
+            if (cooldown > 0
                 || mario->IsInKnockback
                 || mario->IsGroundpounding
                 || mario->MegaMushroomStartFrames > 0
@@ -125,10 +345,15 @@ namespace Quantum {
                 ? FPVector2.Zero
                 : new FPVector2((gamemode.SpeedX + FPMath.Abs(marioPhysics->Velocity.X) / 3) * direction, gamemode.SpeedY);
 
-            mario->ProjectileDelayFrames = gamemode.CooldownFrames;
+            if (gamemode.UseCustomCooldown) {
+                mario->CustomThrowCooldownFrames = gamemode.CooldownFrames;
+            } else {
+                mario->ProjectileDelayFrames = gamemode.CooldownFrames;
+            }
 
             f.Events.BobombLit(bombEntity, false);
             f.Events.MarioPlayerThrewObject(marioEntity, bombEntity);
+            thrownBomb = bombEntity;
             return true;
         }
 
@@ -182,9 +407,42 @@ namespace Quantum {
         }
 
         public void OnBobombExplodeEntity(Frame f, EntityRef bobombEntity, EntityRef entity) {
+            if (!TryGetGamemode(f, out BombSmashGamemode gamemode)) {
+                return;
+            }
+
+            // Chain reaction: the blast sets off the bombs around it (not the pickups)
+            if (f.Unsafe.TryGetPointer(entity, out Bobomb* otherBomb)) {
+                if (gamemode.ChainReaction && !f.Has<BombPickup>(entity)
+                    && f.Unsafe.TryGetPointer(entity, out Enemy* otherEnemy) && otherEnemy->IsAlive) {
+                    ushort delay = (ushort) Math.Max(1, (int) gamemode.ChainDelayFrames);
+                    if (otherBomb->CurrentDetonationFrames == 0) {
+                        otherBomb->CurrentDetonationFrames = delay;
+                        otherEnemy->IgnoreOffscreen = true;
+                        f.Events.BobombLit(entity, false);
+                    } else if (otherBomb->CurrentDetonationFrames > delay) {
+                        otherBomb->CurrentDetonationFrames = delay;
+                    }
+                }
+                return;
+            }
+
             if (!f.Unsafe.TryGetPointer(entity, out MarioPlayer* mario)
-                || mario->IsDead
-                || !TryGetGamemode(f, out BombSmashGamemode gamemode)) {
+                || mario->IsDead) {
+                return;
+            }
+            BombSmashGamemode.SpecialBombType special = GetSpecialType(f, bobombEntity);
+
+            // Cumulative knockback: the blast adds % (Mega: x1.5), the launch grows with it
+            FP added = gamemode.BlastDamagePercent * (special == BombSmashGamemode.SpecialBombType.Mega ? FP._1_50 : FP._1);
+            mario->SmashDamage = FPMath.Min(mario->SmashDamage + added, gamemode.MaxBlastPercent);
+            FP launch = 1 + mario->SmashDamage / 100 * gamemode.BlastKnockbackGrowth;
+
+            if (special == BombSmashGamemode.SpecialBombType.Ice) {
+                // Ice bomb: frozen in an ice block instead of being pushed
+                if (!f.Unsafe.GetPointer<Freezable>(entity)->IsFrozen(f)) {
+                    IceBlockSystem.Freeze(f, entity);
+                }
                 return;
             }
 
@@ -209,8 +467,8 @@ namespace Quantum {
             if (mario->DoKnockback(f, entity, fromRight, 0, KnockbackStrength.Groundpound, attacker, bypassDamageInvincibility: true)) {
                 var physicsObject = f.Unsafe.GetPointer<PhysicsObject>(entity);
                 physicsObject->Velocity = new FPVector2(
-                    gamemode.BlastSpeedX * knockbackMultiplier * (fromRight ? -1 : 1),
-                    gamemode.BlastSpeedY * knockbackMultiplier);
+                    gamemode.BlastSpeedX * knockbackMultiplier * launch * (fromRight ? -1 : 1),
+                    gamemode.BlastSpeedY * knockbackMultiplier * launch);
             }
         }
     }

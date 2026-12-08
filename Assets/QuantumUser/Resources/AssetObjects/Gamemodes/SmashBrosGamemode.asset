@@ -1,0 +1,153 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6ae58234d971428882fa4169fd79f973, type: 3}
+  m_Name: SmashBrosGamemode
+  m_EditorClassIdentifier:
+  Identifier:
+    Path: QuantumUser/Resources/AssetObjects/Gamemodes/SmashBrosGamemode
+    Guid:
+      Value: 1048576000123456850
+  NamePrefix: '<sprite name=room_lives> '
+  TranslationKey: gamemode.smashbros
+  DescriptionTranslationKey: gamemode.smashbros.description
+  DiscordRpcKey: gamemode-smashbros
+  ObjectiveSymbolPrefix:
+  AllCoinItems: []
+  FallbackCoinItem:
+    Id:
+      Value: 390055422968795145
+  LooseCoinPrototype:
+    Id:
+      Value: 1464681621458001613
+  Order: 240
+  DisableItems: 1
+  RequiresLives: 1
+  DefaultRules:
+    Stage:
+      Id:
+        Value: 527290289158891456
+    ChooseMode:
+      Value: 0
+    RandomDisabledStages: []
+    Gamemode:
+      Id:
+        Value: 1048576000123456850
+    StarsToWin: 0
+    CoinsForPowerup: 8
+    Lives: 3
+    TimerMinutes: 0
+    TeamsEnabled:
+      Value: 0
+    CustomPowerupsEnabled:
+      Value: 0
+    DrawOnTimeUp:
+      Value: 0
+    TeamAttack:
+      Value: 1
+    StarFountain: 0
+    CoinDeathPenalty: 0
+    BlockRefreshSeconds: 0
+    BombKnockbackPercent: 100
+    HotPotatoSeconds: 60
+    BatKnockbackPercent: 100
+    SmashDamagePercent: 100
+    SmashItemSeconds: 10
+    SmashDoubleJump: 1
+    SmashShield: 1
+    SmashChargedSwing: 1
+    CoinItemCustomSpawnWeights: []
+  SwingDurationFrames: 16
+  HitStartFrame: 3
+  HitEndFrame: 10
+  SwingCooldownFrames: 20
+  HitRange:
+    RawValue: 65536
+  HitHeight:
+    RawValue: 49152
+  HitSpeedX:
+    RawValue: 393216
+  HitSpeedY:
+    RawValue: 393216
+  BatDamagePercent:
+    RawValue: 786432
+  StompDamagePercent:
+    RawValue: 524288
+  GroundpoundStompDamagePercent:
+    RawValue: 917504
+  OtherDamagePercent:
+    RawValue: 655360
+  MaxDamagePercent:
+    RawValue: 65470464
+  KnockbackBase:
+    RawValue: 21627
+  KnockbackGrowth:
+    RawValue: 55705
+  StompKnockbackGrowth:
+    RawValue: 21627
+  HitstunBaseFrames: 12
+  HitstunFramesPer100Percent: 24
+  MaxHitstunFrames: 80
+  BlastZoneSide:
+    RawValue: 524288
+  BlastZoneTop:
+    RawValue: 589824
+  BlastZoneBottom:
+    RawValue: 327680
+  DoubleJump: 1
+  DoubleJumpVelocityMultiplier:
+    RawValue: 81920
+  MoveSpeedMultiplier:
+    RawValue: 72090
+  ChargedSwing: 1
+  MinChargeFrames: 10
+  MaxChargeFrames: 60
+  MaxChargePower:
+    RawValue: 117965
+  Shield: 1
+  ShieldMaxHealth:
+    RawValue: 6553600
+  ShieldDrainPerSecond:
+    RawValue: 917504
+  ShieldRegenPerSecond:
+    RawValue: 655360
+  ShieldHitDamageMultiplier:
+    RawValue: 98304
+  ShieldPushback:
+    RawValue: 196608
+  ShieldBreakSeconds:
+    RawValue: 196608
+  ShieldHealthAfterBreak:
+    RawValue: 1966080
+  SkyItemIntervalSeconds:
+    RawValue: 786432
+  MaxSkyItems: 2
+  SkyItems:
+  - Id:
+      Value: 378514462062875007
+  - Id:
+      Value: 481353246829238635
+  - Id:
+      Value: 296548766860541996
+  - Id:
+      Value: 372382251364764784
+  - Id:
+      Value: 1048576000123456792
+  - Id:
+      Value: 1048576000123456800
+  - Id:
+      Value: 1048576000123456802
+  - Id:
+      Value: 1048576000123456809
+  - Id:
+      Value: 1048576000123456801
+  - Id:
+      Value: 1048576000123456797

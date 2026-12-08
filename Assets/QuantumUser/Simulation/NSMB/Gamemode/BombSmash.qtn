@@ -1,0 +1,23 @@
+// "Bomb Smash" extras (see BombSmashGamemode / BombSmashSystem).
+
+// A special bomb lying on the stage, fallen from the sky: touching it gives one special throw.
+// Type: 1 = Mega, 2 = Ice, 3 = Sticky, 4 = Cluster (BombSmashGamemode.SpecialBombType).
+component BombPickup {
+	byte Type;
+	ushort LifeFrames;
+}
+
+// A thrown special bomb (added at runtime on the Bob-omb entity).
+component SpecialBomb {
+	byte Type;
+	bool Exploded;
+}
+
+global {
+	int BombPickupTimer;
+}
+
+event BombPickupCollected {
+	EntityRef Mario;
+	byte Type;
+}

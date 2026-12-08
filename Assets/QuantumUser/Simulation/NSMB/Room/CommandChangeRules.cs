@@ -26,6 +26,11 @@ namespace Quantum {
         public bool FusePowerups;
         public bool StompRemovesPowerup;
         public bool UpgradePowerups;
+        public int SmashDamagePercent;
+        public int SmashItemSeconds;
+        public int SmashDoubleJump;
+        public int SmashShield;
+        public int SmashChargedSwing;
 
         public override void Serialize(BitStream stream) {
             // Flags are 32 bits, sent as two ushorts (low, high).
@@ -64,6 +69,11 @@ namespace Quantum {
             stream.Serialize(ref FusePowerups);
             stream.Serialize(ref StompRemovesPowerup);
             stream.Serialize(ref UpgradePowerups);
+            stream.Serialize(ref SmashDamagePercent);
+            stream.Serialize(ref SmashItemSeconds);
+            stream.Serialize(ref SmashDoubleJump);
+            stream.Serialize(ref SmashShield);
+            stream.Serialize(ref SmashChargedSwing);
         }
 
         public unsafe void Execute(Frame f, PlayerRef sender, PlayerData* playerData) {
@@ -149,11 +159,32 @@ namespace Quantum {
             if (rulesChanges.HasFlag(Rules.UpgradePowerups)) {
                 rules.UpgradePowerups = UpgradePowerups;
             }
+            if (rulesChanges.HasFlag(Rules.SmashDamagePercent)) {
+                rules.SmashDamagePercent = Math.Max(10, Math.Min(SmashDamagePercent, 500));
+            }
+            if (rulesChanges.HasFlag(Rules.SmashItemSeconds)) {
+                rules.SmashItemSeconds = Math.Max(0, Math.Min(SmashItemSeconds, 300));
+            }
+            if (rulesChanges.HasFlag(Rules.SmashDoubleJump)) {
+                rules.SmashDoubleJump = SmashDoubleJump != 0 ? 1 : 0;
+            }
+            if (rulesChanges.HasFlag(Rules.SmashShield)) {
+                rules.SmashShield = SmashShield != 0 ? 1 : 0;
+            }
+            if (rulesChanges.HasFlag(Rules.SmashChargedSwing)) {
+                rules.SmashChargedSwing = SmashChargedSwing != 0 ? 1 : 0;
+            }
 
             // Some gamemodes (e.g. Knockout) can't work with infinite lives.
             if (f.TryFindAsset(rules.Gamemode, out GamemodeAsset currentGamemode)
                 && currentGamemode.RequiresLives && rules.Lives <= 0) {
                 rules.Lives = 1;
+            }
+            // Some gamemodes are played on one map only (e.g. Bomb Smash on bomb-bomb-battlefield).
+            if (currentGamemode != null && currentGamemode.ForceDefaultStage && currentGamemode.DefaultRules.Stage.IsValid) {
+                levelChanged |= rules.Stage != currentGamemode.DefaultRules.Stage;
+                rules.Stage = currentGamemode.DefaultRules.Stage;
+                rules.ChooseMode = StageChooseMode.Choose;
             }
 
             f.Global->Rules = rules;
@@ -183,6 +214,11 @@ namespace Quantum {
             FusePowerups = 1 << 17,
             StompRemovesPowerup = 1 << 18,
             UpgradePowerups = 1 << 19,
+            SmashDamagePercent = 1 << 20, // only for Smash Bros
+            SmashItemSeconds = 1 << 21, // only for Smash Bros
+            SmashDoubleJump = 1 << 22, // only for Smash Bros
+            SmashShield = 1 << 23, // only for Smash Bros
+            SmashChargedSwing = 1 << 24, // only for Smash Bros
         }
     }
 }

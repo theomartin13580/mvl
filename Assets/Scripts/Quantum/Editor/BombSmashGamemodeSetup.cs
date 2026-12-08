@@ -23,6 +23,7 @@ namespace NSMB.Quantum {
         private const string GamemodePath = "Assets/QuantumUser/Resources/AssetObjects/Gamemodes/BombSmashGamemode.asset";
         private const string HotPotatoPath = "Assets/QuantumUser/Resources/AssetObjects/Gamemodes/HotPotatoGamemode.asset";
         private const string TripleTPath = "Assets/QuantumUser/Resources/AssetObjects/Gamemodes/TripleTGamemode.asset";
+        private const string SmashBrosPath = "Assets/QuantumUser/Resources/AssetObjects/Gamemodes/SmashBrosGamemode.asset";
         private const string KnockoutPath = "Assets/QuantumUser/Resources/AssetObjects/Gamemodes/KnockoutGamemode.asset";
         private const string BobombPrototypePath = "Assets/QuantumUser/Resources/EntityPrototypes/Enemy/BobombEntityPrototype.qprototype";
         private const string MainMenuScenePath = "Assets/Scenes/MainMenu.unity";
@@ -33,6 +34,7 @@ namespace NSMB.Quantum {
             public CommandChangeRules.Rules RuleType;
             public int Min, Max, Step;
             public bool MinIsOff = true;
+            public bool OnOff; // 0 = "Off", 1 = "On"
         }
 
         private static readonly RuleRowSpec[] RuleRows = {
@@ -70,12 +72,44 @@ namespace NSMB.Quantum {
             },
         };
 
+        // Rules added to the Smash Bros tab: the Triple T ones (bat strength), then the Smash settings.
+        private static readonly RuleRowSpec[] SmashRuleRows = TripleTRuleRows.Concat(new RuleRowSpec[] {
+            new() {
+                RowName = "SmashDamage", RuleType = CommandChangeRules.Rules.SmashDamagePercent,
+                TranslationKey = "ui.inroom.settings.game.smashdamage", DefaultText = "Damage",
+                LabelPrefix = "", LabelSuffix = "%",
+                Min = 25, Max = 300, Step = 25, MinIsOff = false,
+            },
+            new() {
+                RowName = "SmashItems", RuleType = CommandChangeRules.Rules.SmashItemSeconds,
+                TranslationKey = "ui.inroom.settings.game.smashitems", DefaultText = "Items",
+                LabelPrefix = "<sprite name=room_timer> ", LabelSuffix = "s",
+                Min = 0, Max = 60, Step = 5,
+            },
+            new() {
+                RowName = "SmashDoubleJump", RuleType = CommandChangeRules.Rules.SmashDoubleJump,
+                TranslationKey = "ui.inroom.settings.game.smashdoublejump", DefaultText = "Double jump",
+                Min = 0, Max = 1, Step = 1, OnOff = true,
+            },
+            new() {
+                RowName = "SmashShield", RuleType = CommandChangeRules.Rules.SmashShield,
+                TranslationKey = "ui.inroom.settings.game.smashshield", DefaultText = "Shield",
+                Min = 0, Max = 1, Step = 1, OnOff = true,
+            },
+            new() {
+                RowName = "SmashChargedSwing", RuleType = CommandChangeRules.Rules.SmashChargedSwing,
+                TranslationKey = "ui.inroom.settings.game.smashchargedswing", DefaultText = "Charged swing",
+                Min = 0, Max = 1, Step = 1, OnOff = true,
+            },
+        }).ToArray();
+
         static BombSmashGamemodeSetup() {
             EditorApplication.delayCall += () => {
                 if (EditorApplication.isPlayingOrWillChangePlaymode) {
                     return;
                 }
                 AssignBobombPrototype();
+                EnsureSmashDefaultRules();
                 if (!IsRulesMenuSetUp()) {
                     SetupRulesMenu();
                 }
@@ -103,6 +137,22 @@ namespace NSMB.Quantum {
             Debug.Log($"[Bomb Smash] Bob-omb prototype assigned ({prototype.Guid}).");
         }
 
+        // Default values of the Smash Bros room settings (if missing from the asset: 0 would turn everything off).
+        private static void EnsureSmashDefaultRules() {
+            SmashBrosGamemode smash = AssetDatabase.LoadAssetAtPath<SmashBrosGamemode>(SmashBrosPath);
+            if (!smash || smash.DefaultRules == null || smash.DefaultRules.SmashDamagePercent > 0) {
+                return;
+            }
+            smash.DefaultRules.SmashDamagePercent = 100;
+            smash.DefaultRules.SmashItemSeconds = 10;
+            smash.DefaultRules.SmashDoubleJump = 1;
+            smash.DefaultRules.SmashShield = 1;
+            smash.DefaultRules.SmashChargedSwing = 1;
+            EditorUtility.SetDirty(smash);
+            AssetDatabase.SaveAssetIfDirty(smash);
+            Debug.Log("[Smash Bros] Default room settings set on the gamemode asset.");
+        }
+
         private static bool IsRulesMenuSetUp() {
             // Cheap text check, so the scene is only opened when something is missing.
             BombSmashGamemode gamemode = AssetDatabase.LoadAssetAtPath<BombSmashGamemode>(GamemodePath);
@@ -111,11 +161,13 @@ namespace NSMB.Quantum {
             }
             GamemodeAsset hotPotato = AssetDatabase.LoadAssetAtPath<GamemodeAsset>(HotPotatoPath);
             GamemodeAsset tripleT = AssetDatabase.LoadAssetAtPath<GamemodeAsset>(TripleTPath);
+            GamemodeAsset smashBros = AssetDatabase.LoadAssetAtPath<GamemodeAsset>(SmashBrosPath);
             string text = File.ReadAllText(MainMenuScenePath);
-            return RuleRows.Concat(HotPotatoRuleRows).Concat(TripleTRuleRows).All(spec => text.Contains("m_Name: " + spec.RowName + "\n") || text.Contains("m_Name: " + spec.RowName + "\r\n"))
+            return RuleRows.Concat(HotPotatoRuleRows).Concat(SmashRuleRows).All(spec => text.Contains("m_Name: " + spec.RowName + "\n") || text.Contains("m_Name: " + spec.RowName + "\r\n"))
                 && text.Contains("Value: " + gamemode.Guid.Value)
                 && (!hotPotato || text.Contains("Value: " + hotPotato.Guid.Value))
-                && (!tripleT || text.Contains("Value: " + tripleT.Guid.Value));
+                && (!tripleT || text.Contains("Value: " + tripleT.Guid.Value))
+                && (!smashBros || text.Contains("Value: " + smashBros.Guid.Value));
         }
 
         [MenuItem("Tools/MvLO/Bomb Smash/Setup Rules Menu")]
@@ -136,6 +188,11 @@ namespace NSMB.Quantum {
             GamemodeAsset tripleT = AssetDatabase.LoadAssetAtPath<GamemodeAsset>(TripleTPath);
             if (tripleT) {
                 SetupRulesTab(tripleT, TripleTRuleRows);
+            }
+            // Smash Bros: Triple T rules (lives, timer, teams, bat strength) + damage, items, double jump, shield, charge
+            GamemodeAsset smashBros = AssetDatabase.LoadAssetAtPath<GamemodeAsset>(SmashBrosPath);
+            if (smashBros) {
+                SetupRulesTab(smashBros, SmashRuleRows);
             }
         }
 
@@ -240,6 +297,16 @@ namespace NSMB.Quantum {
             ruleSo.FindProperty("step").intValue = spec.Step;
             ruleSo.FindProperty("minimumValueIsOff").boolValue = spec.MinIsOff;
             ruleSo.FindProperty("applyPrefixSuffixWhenOff").boolValue = false;
+            // Value texts copied from the Lives row don't apply here; On/Off rules show "On" for 1
+            SerializedProperty overrides = ruleSo.FindProperty("translationOverrides");
+            if (overrides != null) {
+                overrides.arraySize = 0;
+                if (spec.OnOff) {
+                    overrides.arraySize = 1;
+                    overrides.GetArrayElementAtIndex(0).FindPropertyRelative("Value").intValue = 1;
+                    overrides.GetArrayElementAtIndex(0).FindPropertyRelative("Key").stringValue = "ui.generic.on";
+                }
+            }
             ruleSo.ApplyModifiedPropertiesWithoutUndo();
 
             ChangeTextOnSelect description = row.GetComponentInChildren<ChangeTextOnSelect>(true);

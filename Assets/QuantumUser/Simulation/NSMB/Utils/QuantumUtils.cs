@@ -438,6 +438,17 @@ public static unsafe class QuantumUtils {
                 return powerup;
             }
         }
+        // Smash Bros: no item list (AllCoinItems is empty), the items come from the sky (SkyItems)
+        if (gamemode is SmashBrosGamemode smash && smash.SkyItems != null) {
+            foreach (var coinItemAsset in smash.SkyItems) {
+                if (f.TryFindAsset(coinItemAsset, out CoinItemAsset item)
+                    && item is PowerupAsset powerup
+                    && powerup.State == state) {
+
+                    return powerup;
+                }
+            }
+        }
         return null;
     }
 

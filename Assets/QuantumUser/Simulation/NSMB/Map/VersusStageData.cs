@@ -110,7 +110,9 @@ public unsafe class VersusStageData : AssetObject, ISoundOverrideProvider {
             tile.X = QuantumUtils.Modulo(tile.X, TileDimensions.X);
         }
 
-        if (tile.Y < 0 || tile.Y >= TileDimensions.Y) {
+        // Outside the map: empty. (Without the X check, on non-wrapping levels a tile past the left/right edge
+        // read a tile of the neighbouring row instead = invisible solid ground outside the map.)
+        if (tile.Y < 0 || tile.Y >= TileDimensions.Y || tile.X < 0 || tile.X >= TileDimensions.X) {
             return default;
         }
 
@@ -122,6 +124,11 @@ public unsafe class VersusStageData : AssetObject, ISoundOverrideProvider {
     }
 
     public void SetTileRelative(Frame f, IntVector2 tilePosition, StageTileInstance tile) {
+        if (IsWrappingLevel) {
+            tilePosition.X = QuantumUtils.Modulo(tilePosition.X, TileDimensions.X);
+        } else if (tilePosition.X < 0 || tilePosition.X >= TileDimensions.X) {
+            return; // outside the map (would otherwise change a tile of the neighbouring row)
+        }
         int index = tilePosition.X + tilePosition.Y * TileDimensions.X;
         if (index < 0 || index >= f.StageTilesLength) {
             return;

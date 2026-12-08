@@ -34,6 +34,9 @@ namespace NSMB.UI.Game {
 
         // Hot Potato: countdown shown above the virus carrier's head.
         private int hotPotatoSeconds = -1;
+        private int smashPercent = -1;
+        private bool smashStunned;
+        private byte bombSpecial;
         private BatSwingEffect bat;
         private BblEffect bbl;
         private SpinyEffect spiny;
@@ -124,8 +127,18 @@ namespace NSMB.UI.Game {
                 UpdateText(f);
             }
 
+            // Smash Bros: refresh the text when the damage % changes.
+            int newSmashPercent = GetSmashPercent(f, mario);
+            bool newSmashStunned = newSmashPercent >= 0 && mario->ShieldBreakFrames > 0;
+            if (newSmashPercent != smashPercent || newSmashStunned != smashStunned || mario->BombSmashSpecial != bombSpecial) {
+                smashPercent = newSmashPercent;
+                smashStunned = newSmashStunned;
+                bombSpecial = mario->BombSmashSpecial;
+                UpdateText(f);
+            }
+
             bool shouldBeInactive = f.Global->GameState < GameState.Playing
-                || (elements.Entity == Entity && hotPotatoSeconds < 0) // our own tag only shows our virus timer
+                || (elements.Entity == Entity && hotPotatoSeconds < 0 && smashPercent < 0) // our own tag only shows our virus timer / %
                 || mario->IsRespawning
                 || (mario->IsDead && parent.IsBelowDeathplane)
                 || (mario->BooFrames > 0 && elements.Entity != Entity); // Boo powerup: hidden from the others
@@ -175,6 +188,27 @@ namespace NSMB.UI.Game {
                     .Append("<b>VIRUS ").Append(virusSeconds).Append("</b></color>");
                 if (elements && elements.Entity == Entity) {
                     // Our own tag: only the countdown.
+                    text.SetText(stringBuilder);
+                    return;
+                }
+                stringBuilder.AppendLine();
+            }
+
+            // Smash Bros: damage % on top, from white (0%) to yellow, orange and dark red (150%+).
+            int percent = GetSmashPercent(f, mario);
+            if (percent >= 0) {
+                stringBuilder.Append("<size=140%><b><color=#").Append(SmashPercentColor(percent)).Append('>')
+                    .Append(percent).Append("%</color></b></size>");
+                if (mario->ShieldBreakFrames > 0) {
+                    // Shield broken: stunned
+                    stringBuilder.Append(" <color=#FFE04A><b>ETOURDI</b></color>");
+                }
+                if (mario->BombSmashSpecial != 0) {
+                    // Bomb Smash: special bomb ready for the next throw
+                    stringBuilder.Append(" <b>").Append(SpecialBombLabel(mario->BombSmashSpecial)).Append("</b>");
+                }
+                if (elements && elements.Entity == Entity) {
+                    // Our own tag: only the %.
                     text.SetText(stringBuilder);
                     return;
                 }
@@ -259,6 +293,35 @@ namespace NSMB.UI.Game {
                 UpdateCachedNickname(f, mario);
             }
             UpdateText(f);
+        }
+
+        // Smash Bros damage %, or -1 outside of that gamemode.
+        private unsafe int GetSmashPercent(Frame f, MarioPlayer* mario) {
+            if (f.Global->GameState != GameState.Playing || mario->IsDead || mario->IsRespawning || !(SmashBrosGamemode.IsSmashActive(f) || BombSmashGamemode.IsActive(f))) {
+                return -1; // (Bomb Smash: cumulative knockback %)
+            }
+            return Mathf.FloorToInt(mario->SmashDamage.AsFloat);
+        }
+
+        // Bomb Smash special bomb (BombSmashGamemode.SpecialBombType), colored like the bomb itself.
+        public static string SpecialBombLabel(byte type) {
+            return type switch {
+                1 => "<color=#FF4040>MEGA</color>",
+                2 => "<color=#6FD8FF>GLACE</color>",
+                3 => "<color=#7CFF5A>COLLANTE</color>",
+                4 => "<color=#FFB020>X3</color>",
+                _ => "",
+            };
+        }
+
+        private static string SmashPercentColor(int percent) {
+            return percent switch {
+                < 30 => "FFFFFF",
+                < 60 => "FFF07A",
+                < 100 => "FFB03A",
+                < 150 => "FF5A2A",
+                _ => "C0141E",
+            };
         }
 
         // Seconds left before this player explodes, or -1 if they don't carry the Hot Potato virus.

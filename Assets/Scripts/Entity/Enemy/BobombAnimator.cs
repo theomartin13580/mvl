@@ -22,6 +22,8 @@ namespace NSMB.Entities.Enemies {
 
         //---Private Variables
         private MaterialPropertyBlock mpb;
+        private Vector3 baseScale = Vector3.zero;
+        private float explosionScale = 1f;
 
         public void OnValidate() {
             this.SetIfNull(ref sRenderer, UnityExtensions.GetComponentType.Children);
@@ -82,6 +84,7 @@ namespace NSMB.Entities.Enemies {
             }
 
             sRenderer.SetPropertyBlock(mpb);
+            UpdateBombSmashLook(f, bobomb, lit);
             sRenderer.enabled = enemy->IsActive;
             sRenderer.flipX = !enemy->FacingRight;
 
@@ -96,6 +99,53 @@ namespace NSMB.Entities.Enemies {
             } else {
                 transform.rotation = Quaternion.identity;
             }
+        }
+
+        /// <summary>
+        /// Bomb Smash: special bombs are tinted (and the Mega one is bigger), pickups float and glow,
+        /// and every lit bomb swells a little during its last second.
+        /// </summary>
+        private void UpdateBombSmashLook(Frame f, Bobomb* bobomb, bool lit) {
+            Transform spriteTransform = sRenderer.transform;
+            if (baseScale == Vector3.zero) {
+                baseScale = spriteTransform.localScale;
+            }
+
+            byte type = 0;
+            bool pickup = false;
+            if (f.Unsafe.TryGetPointer(EntityRef, out BombPickup* bombPickup)) {
+                type = bombPickup->Type;
+                pickup = true;
+            } else if (f.Unsafe.TryGetPointer(EntityRef, out SpecialBomb* special)) {
+                type = special->Type;
+            }
+
+            Color tint = type switch {
+                1 => new Color(1f, 0.45f, 0.45f),   // Mega: red
+                2 => new Color(0.55f, 0.9f, 1f),    // Ice: light blue
+                3 => new Color(0.6f, 1f, 0.45f),    // Sticky: green
+                4 => new Color(1f, 0.75f, 0.3f),    // Cluster: orange
+                _ => Color.white,
+            };
+            float scale = type == 1 ? 1.6f : 1f;
+            explosionScale = type == 1 ? 2f : 1f;
+
+            if (pickup) {
+                // Floating, blinking a bit so it reads as "something to grab"
+                float t = Time.time * 3f;
+                tint = Color.Lerp(tint, Color.white, (Mathf.Sin(t * 2f) + 1f) * 0.25f);
+                spriteTransform.localPosition = new Vector3(0, Mathf.Sin(t) * 0.06f + 0.06f, spriteTransform.localPosition.z);
+                scale *= 1f + Mathf.Sin(t * 2f) * 0.05f;
+            } else {
+                spriteTransform.localPosition = new Vector3(0, 0, spriteTransform.localPosition.z);
+                if (lit && bobomb->CurrentDetonationFrames < 60) {
+                    // Last second: swelling, faster and faster
+                    float p = 1f - bobomb->CurrentDetonationFrames / 60f;
+                    scale *= 1f + p * 0.2f + Mathf.Sin(Time.time * (10f + p * 30f)) * 0.04f * p;
+                }
+            }
+            sRenderer.color = tint;
+            spriteTransform.localScale = baseScale * scale;
         }
 
         private void OnGameEnded(EventGameEnded e) {
@@ -115,7 +165,8 @@ namespace NSMB.Entities.Enemies {
                 return;
             }
 
-            Instantiate(explosionPrefab, sRenderer.bounds.center, Quaternion.identity);
+            GameObject explosion = Instantiate(explosionPrefab, sRenderer.bounds.center, Quaternion.identity);
+            explosion.transform.localScale *= explosionScale; // Bomb Smash Mega bomb: bigger explosion
             sfx.Stop();
         }
 

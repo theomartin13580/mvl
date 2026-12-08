@@ -68,6 +68,13 @@ namespace Quantum {
             global->HotPotatoCarrier = to;
             if (resetTimer || global->HotPotatoFrames <= 0) {
                 global->HotPotatoFrames = global->HotPotatoMaxFrames = MaxFrames(f);
+            } else if (f.Exists(from) && global->HotPotatoFrames < gamemode.LowTimerThresholdSeconds * f.UpdateRate) {
+                // Passed with little time left (< 5 s): the countdown goes back up to 8 s.
+                int resetFrames = gamemode.LowTimerResetSeconds * f.UpdateRate;
+                if (resetFrames > global->HotPotatoFrames) {
+                    global->HotPotatoFrames = resetFrames;
+                    global->HotPotatoMaxFrames = Math.Max(global->HotPotatoMaxFrames, resetFrames);
+                }
             }
             global->HotPotatoCooldown = gamemode.PassCooldownFrames;
             f.Events.HotPotatoPassed(from, to);

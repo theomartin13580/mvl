@@ -387,7 +387,8 @@ namespace Quantum {
         }
 
         public bool Powerdown(Frame f, EntityRef entity, bool ignoreInvincible, EntityRef attacker) {
-            if (!ignoreInvincible && (!IsDamageable(f) || CurrentPowerupState == PowerupState.MegaMushroom || IceShieldFrames > 0)) {
+            // Boo powerup: a ghost can't be hurt (bat, fireballs, explosions, enemies...).
+            if (!ignoreInvincible && (!IsDamageable(f) || CurrentPowerupState == PowerupState.MegaMushroom || IceShieldFrames > 0 || BooFrames > 0)) {
                 return false;
             }
 
@@ -582,13 +583,14 @@ namespace Quantum {
             }
         }
 
-        public bool DoKnockback(Frame f, EntityRef entity, bool fromRight, int starsToDrop, KnockbackStrength strength, EntityRef attacker, bool bypassDamageInvincibility = false, ProjectileEffectType projectileEffectType = ProjectileEffectType.None, bool wasBlueShell = false, bool ignoreInvincibleStates = false) {
+        public bool DoKnockback(Frame f, EntityRef entity, bool fromRight, int starsToDrop, KnockbackStrength strength, EntityRef attacker, bool bypassDamageInvincibility = false, ProjectileEffectType projectileEffectType = ProjectileEffectType.None, bool wasBlueShell = false, bool ignoreInvincibleStates = false, bool ignoreKnockbackImmunity = false) {
             var physicsObject = f.Unsafe.GetPointer<PhysicsObject>(entity);
             if (physicsObject->IsUnderwater) {
                 strength = KnockbackStrength.Normal;
             }
 
-            if (IsImmuneFromKnockbackStrength(CurrentKnockback, strength)) {
+            // ignoreKnockbackImmunity (Triple T bat): a player already flying from a hit can be hit again right away.
+            if (!ignoreKnockbackImmunity && IsImmuneFromKnockbackStrength(CurrentKnockback, strength)) {
                 return false;
             }
 
@@ -602,6 +604,10 @@ namespace Quantum {
             }
             if (IceShieldFrames > 0) {
                 // Ice Shield powerup
+                return false;
+            }
+            if (BooFrames > 0 && attacker != entity) {
+                // Boo powerup: a ghost can't be knocked back by anything else
                 return false;
             }
 

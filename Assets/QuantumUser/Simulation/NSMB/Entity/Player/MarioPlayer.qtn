@@ -161,6 +161,19 @@ component MarioPlayer {
 	[ExcludeFromPrototype] byte CloudJumpsUsed; // cloud flower: clouds used in this jump
 	[ExcludeFromPrototype] byte CloudFrames; // cloud flower: standing on a cloud while > 0
 	[ExcludeFromPrototype] byte FireTrailFrames; // fire snake: frames until the next flame
+	// Throwing powers (Bob-omb, Bullet Bill, Sticky Bomb): own cooldown, separate from the fire/ice/hammer
+	// ProjectileDelayFrames, so fused powers can all fire on the same button press.
+	[ExcludeFromPrototype] byte CustomThrowCooldownFrames;
+	// Smash Bros gamemode (see SmashBrosGamemode): damage gauge in % (more % = launched further), air jump used
+	[ExcludeFromPrototype] FP SmashDamage;
+	[ExcludeFromPrototype] bool UsedAirJump;
+	// Smash Bros shield (crouch on the ground): health, stun after it breaks, and whether it's up this frame
+	[ExcludeFromPrototype] FP ShieldHealth;
+	[ExcludeFromPrototype] ushort ShieldBreakFrames;
+	[ExcludeFromPrototype] bool IsShielding;
+	// Bomb Smash: special bomb picked up, used by the next throw (0 = none, see BombSmashGamemode.SpecialBombType).
+	// (Bomb Smash also uses SmashDamage as its cumulative knockback %.)
+	[ExcludeFromPrototype] byte BombSmashSpecial;
 }
 
 struct StarChasersData {
