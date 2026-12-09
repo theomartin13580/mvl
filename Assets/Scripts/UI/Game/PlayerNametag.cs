@@ -197,8 +197,8 @@ namespace NSMB.UI.Game {
             // Smash Bros: damage % on top, from white (0%) to yellow, orange and dark red (150%+).
             int percent = GetSmashPercent(f, mario);
             if (percent >= 0) {
-                stringBuilder.Append("<size=140%><b><color=#").Append(SmashPercentColor(percent)).Append('>')
-                    .Append(percent).Append("%</color></b></size>");
+                stringBuilder.Append("<size=110%><color=#").Append(SmashPercentColor(percent)).Append('>')
+                    .Append(percent).Append("%</color></size>"); // no <b>: fake bold makes the pixel font blobby
                 if (mario->ShieldBreakFrames > 0) {
                     // Shield broken: stunned
                     stringBuilder.Append(" <color=#FFE04A><b>ETOURDI</b></color>");

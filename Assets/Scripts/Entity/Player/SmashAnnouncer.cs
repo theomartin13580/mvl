@@ -19,7 +19,7 @@ namespace NSMB.Entities.Player {
         private static SmashAnnouncer instance;
 
         private QuantumGame game;
-        private TextMeshProUGUI text;
+        private TextMeshProUGUI text, shadow;
         private AudioSource stageSfx, fallbackSfx;
         private int lastCountdown = -1;
         private GameState lastState = GameState.PreGameRoom;
@@ -67,6 +67,12 @@ namespace NSMB.Entities.Player {
             scaler.referenceResolution = new Vector2(1280, 720);
             scaler.matchWidthOrHeight = 1;
 
+            // Drop shadow (a dark copy behind, created first so it draws below). No TMP outline: the pixel font
+            // of the game has almost no padding, an outline covers the whole letters and turns them black.
+            GameObject shadowObject = new("Shadow", typeof(RectTransform));
+            shadowObject.transform.SetParent(transform, false);
+            shadow = shadowObject.AddComponent<TextMeshProUGUI>();
+
             GameObject textObject = new("Text", typeof(RectTransform));
             textObject.transform.SetParent(transform, false);
             text = textObject.AddComponent<TextMeshProUGUI>();
@@ -86,9 +92,13 @@ namespace NSMB.Entities.Player {
                     break;
                 }
             }
-            text.outlineWidth = 0.25f;
-            text.outlineColor = new Color32(20, 10, 40, 255);
             text.text = "";
+            if (text.font && text.font.material) {
+                text.fontSharedMaterial = text.font.material; // the font's default material (no dark preset)
+            }
+            CopyStyle(text, shadow);
+            shadow.rectTransform.offsetMin = new Vector2(8, -8);
+            shadow.rectTransform.offsetMax = new Vector2(8, -8);
 
             QuantumEvent.Subscribe<EventSmashKO>(this, OnSmashKO, QuantumViewUtils.FilterOutReplayFastForward);
             QuantumEvent.Subscribe<EventSmashSuddenDeath>(this, OnSuddenDeath, QuantumViewUtils.FilterOutReplayFastForward);
@@ -160,6 +170,7 @@ namespace NSMB.Entities.Player {
 
         private void Show(string message, Color color, float duration, float pop) {
             text.text = message;
+            shadow.text = message;
             showColor = color;
             showTime = Time.unscaledTime;
             showDuration = duration;
@@ -171,6 +182,7 @@ namespace NSMB.Entities.Player {
             float elapsed = Time.unscaledTime - showTime;
             if (elapsed > showDuration || string.IsNullOrEmpty(text.text)) {
                 text.text = "";
+                shadow.text = "";
                 return;
             }
             float pop = Mathf.Clamp01(elapsed / 0.12f);
@@ -180,6 +192,22 @@ namespace NSMB.Entities.Player {
             Color c = showColor;
             c.a = fade;
             text.color = c;
+            shadow.rectTransform.localScale = text.rectTransform.localScale;
+            shadow.color = new Color(0.08f, 0.04f, 0.16f, fade * 0.85f);
+        }
+
+        private static void CopyStyle(TextMeshProUGUI from, TextMeshProUGUI to) {
+            RectTransform rect = to.rectTransform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            to.alignment = from.alignment;
+            to.fontSize = from.fontSize;
+            to.fontStyle = from.fontStyle;
+            to.textWrappingMode = from.textWrappingMode;
+            to.raycastTarget = false;
+            to.font = from.font;
+            to.fontSharedMaterial = from.fontSharedMaterial;
+            to.text = "";
         }
 
         private void OnSmashKO(EventSmashKO e) {
