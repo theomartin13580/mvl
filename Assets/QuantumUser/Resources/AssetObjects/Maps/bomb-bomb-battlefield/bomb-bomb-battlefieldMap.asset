@@ -393,9 +393,9 @@ MonoBehaviour:
       data:
         Position:
           X:
-            RawValue: -80284
+            RawValue: -490864
           Y:
-            RawValue: -189876
+            RawValue: -53739
         Rotation:
           RawValue: 0
     - rid: 8797229236478803969
@@ -463,9 +463,9 @@ MonoBehaviour:
       data:
         Spawnpoint:
           X:
-            RawValue: -80284
+            RawValue: -490864
           Y:
-            RawValue: -189876
+            RawValue: -53739
         IgnorePlayerWhenRespawning:
           Value: 0
         DisableRespawning:

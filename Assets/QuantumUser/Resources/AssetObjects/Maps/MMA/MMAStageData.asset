@@ -22,13 +22,13 @@ MonoBehaviour:
   TranslationKey: MMA
   GroupingTranslationKey: level.header.modes
   DiscordStageImage: 
-  SortOrder: 6
+  SortOrder: 8
   Icon: {fileID: 21300000, guid: 6987e74b8fb9963428ec6417fab82773, type: 3}
   MainMenuPreviewPrefab: {fileID: 8799716311603346541, guid: 4a5312233b4b81342ab314fb1a13e0b9,
     type: 3}
   OverrideAutomaticTilemapSettings: 0
   TileDimensions:
-    X: 25
+    X: 23
     Y: 7
   TileOrigin:
     X: -13
@@ -81,7 +81,7 @@ MonoBehaviour:
   SfxOverrides: []
   MainMusic:
   - Id:
-      Value: 327903093328006158
+      Value: 350428014609539980
   InvincibleMusic:
     Id:
       Value: 289056355789154037
@@ -221,16 +221,6 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 3790938948866972025
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3790938948866972025
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
         Value: 0
     Rotation: 0
     Flags: 0
@@ -317,16 +307,6 @@ MonoBehaviour:
   - Tile:
       Id:
         Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3790938948866972025
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3790938948866972025
     Rotation: 0
     Flags: 0
   - Tile:
@@ -461,16 +441,6 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
         Value: 1107298780757669423
     Rotation: 0
     Flags: 0
@@ -577,16 +547,6 @@ MonoBehaviour:
   - Tile:
       Id:
         Value: 2686728150449772555
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
     Rotation: 0
     Flags: 0
   - Tile:
@@ -751,16 +711,6 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
         Value: 3289034758093972735
     Rotation: 0
     Flags: 0
@@ -777,16 +727,6 @@ MonoBehaviour:
   - Tile:
       Id:
         Value: 3289034758093972735
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
     Rotation: 0
     Flags: 0
   - Tile:
@@ -902,16 +842,6 @@ MonoBehaviour:
   - Tile:
       Id:
         Value: 1191169354187740762
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
     Rotation: 0
     Flags: 0
   - Tile:

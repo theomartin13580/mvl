@@ -22,7 +22,7 @@ MonoBehaviour:
   TranslationKey: level.custom.playground
   GroupingTranslationKey: level.header.modes
   DiscordStageImage: 
-  SortOrder: 10
+  SortOrder: 12
   Icon: {fileID: 21300000, guid: e65b552347cbc084fae4f7174a2f115e, type: 3}
   MainMenuPreviewPrefab: {fileID: 4641210903229175284, guid: 83858daae11ce294f92bb16fc6ecf917,
     type: 3}
@@ -79,13 +79,17 @@ MonoBehaviour:
   HidePlayersOnMinimap: 0
   BannedCoinItems: []
   SfxOverrides: []
-  MainMusic: []
+  MainMusic:
+  - Id:
+      Value: 369157696319829885
+  - Id:
+      Value: 386427822095829515
   InvincibleMusic:
     Id:
-      Value: 0
+      Value: 289056355789154037
   MegaMushroomMusic:
     Id:
-      Value: 0
+      Value: 451321131049702687
   TileData:
   - Tile:
       Id:

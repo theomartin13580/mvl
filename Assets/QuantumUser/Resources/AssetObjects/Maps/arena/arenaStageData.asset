@@ -22,7 +22,7 @@ MonoBehaviour:
   TranslationKey: arena
   GroupingTranslationKey: level.header.modes
   DiscordStageImage: 
-  SortOrder: 5
+  SortOrder: 7
   Icon: {fileID: 21300000, guid: 6987e74b8fb9963428ec6417fab82773, type: 3}
   MainMenuPreviewPrefab: {fileID: 4641210903229175284, guid: 83858daae11ce294f92bb16fc6ecf917,
     type: 3}
@@ -81,7 +81,7 @@ MonoBehaviour:
   SfxOverrides: []
   MainMusic:
   - Id:
-      Value: 327903093328006158
+      Value: 350428014609539980
   InvincibleMusic:
     Id:
       Value: 289056355789154037
@@ -1721,12 +1721,12 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 1684697169550826747
+        Value: 0
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 609073799109660300
+        Value: 0
     Rotation: 0
     Flags: 0
   - Tile:
@@ -1921,12 +1921,12 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 3863784806541951863
+        Value: 0
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 193002868998719701
+        Value: 0
     Rotation: 0
     Flags: 0
   - Tile:

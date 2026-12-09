@@ -171,6 +171,39 @@ component MarioPlayer {
 	[ExcludeFromPrototype] FP ShieldHealth;
 	[ExcludeFromPrototype] ushort ShieldBreakFrames;
 	[ExcludeFromPrototype] bool IsShielding;
+	// Smash Bros hit pause: frozen in place for a few frames when hit, then launched with the stored velocity
+	[ExcludeFromPrototype] byte SmashHitlagFrames;
+	[ExcludeFromPrototype] byte SmashHitlagTotal;
+	[ExcludeFromPrototype] FPVector2 SmashHitlagVelocity;
+	// Smash Bros recovery jump (3rd jump, once per air time)
+	[ExcludeFromPrototype] bool UsedRecoveryJump;
+	// Smash Bros ledge grab: 0 = not hanging, 1 = ledge on the right, 2 = ledge on the left
+	[ExcludeFromPrototype] byte SmashLedgeSide;
+	[ExcludeFromPrototype] ushort SmashLedgeFrames;
+	[ExcludeFromPrototype] byte SmashLedgeCooldown;
+	[ExcludeFromPrototype] FPVector2 SmashLedgePosition;
+	// Smash Bros respawn protection: nothing can hit the player while > 0 (ends early when attacking)
+	[ExcludeFromPrototype] ushort SmashSpawnProtectFrames;
+	[ExcludeFromPrototype] bool SmashWasRespawning;
+	// Smash Bros dodges: air dodge (double tap left / right in the air, once per air time) and roll (shield + left / right).
+	// Intangible while SmashDodgeFrames > 0.
+	[ExcludeFromPrototype] byte SmashDodgeFrames;
+	[ExcludeFromPrototype] bool SmashDodgeIsRoll;
+	[ExcludeFromPrototype] sbyte SmashDodgeDirection;
+	[ExcludeFromPrototype] bool UsedAirDodge;
+	[ExcludeFromPrototype] byte SmashDodgeCooldown;
+	[ExcludeFromPrototype] sbyte SmashTapDirection; // last left / right press in the air (double tap detection)
+	[ExcludeFromPrototype] byte SmashTapFrames;
+	// Smash Bros parry: hit just after raising the shield or just after lowering it
+	[ExcludeFromPrototype] byte SmashShieldFrames;        // frames since the shield went up
+	[ExcludeFromPrototype] byte SmashShieldReleaseFrames; // parry window left after lowering the shield
+	// Smash Bros KO credit and end-of-game stats
+	[ExcludeFromPrototype] EntityRef SmashLastHitBy;
+	[ExcludeFromPrototype] int SmashLastHitFrame;
+	[ExcludeFromPrototype] int SmashKOs;
+	[ExcludeFromPrototype] int SmashFalls;
+	[ExcludeFromPrototype] FP SmashDamageDealt;
+	[ExcludeFromPrototype] FP SmashBestHit;
 	// Bomb Smash: special bomb picked up, used by the next throw (0 = none, see BombSmashGamemode.SpecialBombType).
 	// (Bomb Smash also uses SmashDamage as its cumulative knockback %.)
 	[ExcludeFromPrototype] byte BombSmashSpecial;

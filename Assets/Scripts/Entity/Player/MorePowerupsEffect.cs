@@ -1,3 +1,4 @@
+using NSMB.Cameras;
 using Quantum;
 using UnityEngine;
 
@@ -27,6 +28,10 @@ namespace NSMB.Entities.Player {
         // Smash Bros shield bubble
         private Transform smashShield;
         private MeshRenderer smashShieldRenderer;
+        // Smash Bros: launch trail, last position (to cut the trail on teleports)
+        private ParticleSystem smashSmoke;
+        private Vector3 lastTrailPos;
+        private float lastGhostTime;
         // Sprite versions, using the game's own art (null if the art couldn't be loaded: 3D fallback shapes are used)
         private SpriteRenderer bombSprite, cloudSprite, iceSprite, pipeSprite;
 
@@ -47,7 +52,14 @@ namespace NSMB.Entities.Player {
             effect.parent = parent;
             effect.block = new MaterialPropertyBlock();
             effect.Build();
+            SmashAnnouncer.Ensure(game);
             QuantumEvent.Subscribe<EventMorePowerupUsed>(effect, effect.OnMorePowerupUsed);
+            QuantumEvent.Subscribe<EventSmashHit>(effect, effect.OnSmashHit, NSMB.Utilities.QuantumViewUtils.FilterOutReplayFastForward);
+            QuantumEvent.Subscribe<EventSmashKO>(effect, effect.OnSmashKO, NSMB.Utilities.QuantumViewUtils.FilterOutReplayFastForward);
+            QuantumEvent.Subscribe<EventSmashRecoveryJump>(effect, effect.OnSmashRecoveryJump, NSMB.Utilities.QuantumViewUtils.FilterOutReplayFastForward);
+            QuantumEvent.Subscribe<EventSmashLedgeGrab>(effect, effect.OnSmashLedgeGrab, NSMB.Utilities.QuantumViewUtils.FilterOutReplayFastForward);
+            QuantumEvent.Subscribe<EventSmashDodge>(effect, effect.OnSmashDodge, NSMB.Utilities.QuantumViewUtils.FilterOutReplayFastForward);
+            QuantumEvent.Subscribe<EventSmashParry>(effect, effect.OnSmashParry, NSMB.Utilities.QuantumViewUtils.FilterOutReplayFastForward);
             return effect;
         }
 
@@ -59,6 +71,7 @@ namespace NSMB.Entities.Player {
             smashShield = Primitive("SmashShield", PrimitiveType.Sphere, GetTransparent(), new Color(0.35f, 0.6f, 1f, 0.4f));
             smashShieldRenderer = smashShield.GetComponent<MeshRenderer>();
             SetActive(smashShield, false);
+            smashSmoke = CreateSmoke();
 
             // Game-art versions (same look as the cloud platforms, ice blocks, pipes and Bob-ombs of the stages)
             cloudSprite = SpriteFrom("Cloud", CloudArt, new Vector2(2, 1));
@@ -317,10 +330,41 @@ namespace NSMB.Entities.Player {
                 smashShield.rotation = Quaternion.identity;
                 smashShield.localScale = new Vector3(size, size, size * 0.3f);
                 Color color = Color.Lerp(new Color(1f, 0.25f, 0.2f, 0.5f), new Color(0.35f, 0.6f, 1f, 0.4f), health);
+                if (mario->SmashShieldFrames <= smash.ParryShieldUpFrames) {
+                    color = Color.Lerp(color, new Color(1f, 1f, 1f, 0.8f), 0.7f); // parry window: the shield flashes white
+                }
                 block.Clear();
                 block.SetColor("_BaseColor", color);
                 block.SetColor("_Color", color);
                 smashShieldRenderer.SetPropertyBlock(block);
+            }
+
+            // Smash Bros air dodge / roll afterimages
+            UpdateDodgeGhosts(mario, playerPos);
+
+            // Smash Bros launch trail: the burn smoke (same as when dying in lava) behind a player flying from a hit
+            if (smashSmoke) {
+                bool smashMode = smash != null || SmashBrosGamemode.TryGet(f, out smash);
+                float speed = physics != null ? new Vector2(speedX, speedY).magnitude : 0;
+                float height = f.Unsafe.TryGetPointer(entity, out PhysicsCollider2D* bodyCollider) ? bodyCollider->Shape.Box.Extents.Y.AsFloat : 0.25f;
+                Vector3 smokePos = playerPos + new Vector3(0, height, 0.1f);
+                bool teleported = (smokePos - lastTrailPos).sqrMagnitude > 9f;
+                smashSmoke.transform.position = smokePos;
+                lastTrailPos = smokePos;
+                bool emit = smashMode && !hidden && !mario->IsDead && mario->IsInKnockback && mario->SmashHitlagFrames == 0 && speed > 4f && !teleported;
+                var emission = smashSmoke.emission;
+                if (emission.enabled != emit) {
+                    emission.enabled = emit;
+                }
+                if (emit) {
+                    // Thicker the higher the %
+                    float danger = Mathf.Clamp01(mario->SmashDamage.AsFloat / 150f);
+                    emission.rateOverDistanceMultiplier = 6f + danger * 8f;
+                    emission.rateOverTimeMultiplier = 20f + danger * 25f;
+                    if (!smashSmoke.isPlaying) {
+                        smashSmoke.Play(true);
+                    }
+                }
             }
 
             // Pipe marker
@@ -379,6 +423,196 @@ namespace NSMB.Entities.Player {
                 _ => SoundEffect.Player_Sound_PowerupCollect,
             };
             parent.PlaySound(sfx);
+        }
+
+        //---Smash Bros effects
+        /// <summary>The burn smoke of the lava deaths (Resources/Particle/FireSmoke), reused as the launch trail.</summary>
+        private ParticleSystem CreateSmoke() {
+            GameObject prefab = Resources.Load<GameObject>("Particle/FireSmoke");
+            if (!prefab) {
+                return null;
+            }
+            GameObject go = Instantiate(prefab, transform);
+            go.name = "SmashSmokeTrail";
+            ParticleSystem ps = go.GetComponent<ParticleSystem>();
+            if (!ps) {
+                Destroy(go);
+                return null;
+            }
+            foreach (ParticleSystem child in go.GetComponentsInChildren<ParticleSystem>(true)) {
+                var main = child.main;
+                main.simulationSpace = ParticleSystemSimulationSpace.World; // the smoke stays where it was left
+            }
+            var emission = ps.emission;
+            emission.enabled = false;
+            ps.Play(true);
+            return ps;
+        }
+
+        /// <summary>
+        /// Hit: glow + shockwave ring on the victim, sparks flying the way they are launched, screen shake.
+        /// "Deadly" hits (strong enough to KO): bigger, orange-red, double ring, "ding" and a full-screen impact frame.
+        /// </summary>
+        private void OnSmashHit(EventSmashHit e) {
+            if (e.Victim != entity || !parent) {
+                return;
+            }
+            Frame f = game.Frames.Predicted;
+            float strength = Mathf.Clamp01(e.Hitlag / 12f);
+            Vector3 pos = parent.transform.position + new Vector3(0, 0.45f, -1.5f);
+
+            // Launch direction (stored during the hit pause), for the sparks
+            float angle = 0, spread = 360;
+            if (f.Unsafe.TryGetPointer(entity, out MarioPlayer* mario) && mario->SmashHitlagVelocity.SqrMagnitude > Photon.Deterministic.FP._0_10) {
+                Vector2 v = mario->SmashHitlagVelocity.ToUnityVector2();
+                angle = Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg;
+                spread = 110;
+            }
+
+            if (e.Deadly) {
+                Color hot = new(1f, 0.45f, 0.1f, 1f);
+                SmashVfx.Glow(pos, new Color(1f, 0.6f, 0.2f, 1f), 0.4f, 2.6f, 0.22f);
+                SmashVfx.Ring(pos, hot, 0.3f, 3.2f, 0.3f);
+                SmashVfx.Ring(pos, new Color(1f, 0.9f, 0.5f, 1f), 0.2f, 2f, 0.2f);
+                SmashVfx.Burst(pos, 22, new Color(1f, 0.95f, 0.5f), hot, 7, 15, 0.12f, 0.22f, 0.2f, 0.4f, angle, spread, stretched: true, drag: 0.15f);
+                SmashVfx.Burst(pos, 8, Color.white, new Color(1f, 0.8f, 0.4f), 2, 5, 0.25f, 0.45f, 0.25f, 0.45f);
+                parent.PlaySound(SoundEffect.World_Starcoin_Collect); // "ding": this one can KO
+                SmashImpactFrame.Play(new Vector3(pos.x, pos.y, 0)); // full-screen burst for a split second
+                GameVisualFx.Pulse(0.6f);
+            } else {
+                SmashVfx.Glow(pos, new Color(1f, 1f, 0.85f, 0.9f), 0.3f, 1.2f + strength * 1.2f, 0.14f);
+                SmashVfx.Ring(pos, new Color(1f, 1f, 1f, 0.9f), 0.2f, 1.3f + strength * 1.4f, 0.18f);
+                SmashVfx.Burst(pos, 8 + Mathf.RoundToInt(strength * 10), Color.white, new Color(1f, 0.9f, 0.4f),
+                    5, 9 + strength * 4, 0.08f, 0.15f, 0.12f, 0.28f, angle, spread, stretched: true, drag: 0.2f);
+            }
+
+            bool involvesLocal = game.PlayerIsLocal(GetPlayer(e.Victim)) || game.PlayerIsLocal(GetPlayer(e.Attacker));
+            if (involvesLocal || e.Deadly) {
+                CameraAnimator.TriggerScreenshake(0.06f + strength * 0.2f + (e.Deadly ? 0.12f : 0));
+            }
+        }
+
+        /// <summary>
+        /// KO: a pillar of light (violet / cyan, spiral rings, twinkling stars) shooting from the edge of the stage where
+        /// the player left toward the stage, strong shake.
+        /// </summary>
+        private void OnSmashKO(EventSmashKO e) {
+            if (e.Entity != entity) {
+                return;
+            }
+            Frame f = game.Frames.Predicted;
+            var stage = f.FindAsset<VersusStageData>(f.Map.UserAsset);
+            float minX = stage.StageWorldMin.X.AsFloat + 0.75f, maxX = stage.StageWorldMax.X.AsFloat - 0.75f;
+            float minY = Mathf.Max(stage.StageWorldMin.Y.AsFloat, stage.CameraMinPosition.Y.AsFloat) + 0.75f;
+            float maxY = Mathf.Max(stage.StageWorldMax.Y.AsFloat, stage.CameraMaxPosition.Y.AsFloat) - 0.75f;
+            maxX = Mathf.Max(minX, maxX);
+            maxY = Mathf.Max(minY, maxY);
+            Vector2 ko = e.Position.ToUnityVector2();
+            Vector3 pos = new(Mathf.Clamp(ko.x, minX, maxX), Mathf.Clamp(ko.y, minY, maxY), -5f);
+
+            // Toward the middle of the stage
+            Vector3 middle = new((minX + maxX) * 0.5f, (minY + maxY) * 0.5f, pos.z);
+            Vector3 dir = middle - pos;
+            dir = dir.sqrMagnitude > 0.01f ? dir.normalized : Vector3.up;
+            float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+
+            // Pillar of light shooting from where the player left toward the stage (violet / cyan), with stars
+            Color violet = new(0.78f, 0.3f, 1f, 1f);
+            Color cyan = new(0.35f, 0.85f, 1f, 1f);
+            SmashVfx.Pillar(pos, dir, violet, cyan, 16f);
+            SmashVfx.Ring(pos, Color.Lerp(violet, Color.white, 0.4f), 0.5f, 6f, 0.4f);
+            SmashVfx.Burst(pos, 30, Color.white, violet, 8, 18, 0.12f, 0.24f, 0.3f, 0.6f,
+                angle, 150, stretched: true, drag: 0.12f);
+            CameraAnimator.TriggerScreenshake(0.5f);
+            GameVisualFx.Pulse(1f);
+        }
+
+        /// <summary>Recovery jump: a shockwave under the feet and a few sparkles.</summary>
+        private void OnSmashRecoveryJump(EventSmashRecoveryJump e) {
+            if (e.Entity != entity || !parent) {
+                return;
+            }
+            parent.PlaySound(SoundEffect.Powerup_PropellerMushroom_Spin);
+            Vector3 feet = parent.transform.position + new Vector3(0, 0.05f, -1.5f);
+            SmashVfx.Ring(feet, new Color(0.5f, 0.9f, 1f, 1f), 0.3f, 1.8f, 0.3f, 0.35f);
+            SmashVfx.Burst(feet, 12, Color.white, new Color(0.5f, 0.9f, 1f), 2, 5, 0.08f, 0.16f, 0.25f, 0.45f, -90, 150, drag: 0.2f);
+        }
+
+        /// <summary>Ledge grab: a little spark at the hands. Climbing up: a dust puff.</summary>
+        private void OnSmashLedgeGrab(EventSmashLedgeGrab e) {
+            if (e.Entity != entity || !parent) {
+                return;
+            }
+            Frame f = game.Frames.Predicted;
+            bool right = f.Unsafe.TryGetPointer(entity, out MarioPlayer* mario) && mario->FacingRight;
+            float height = f.Unsafe.TryGetPointer(entity, out PhysicsCollider2D* collider) ? collider->Shape.Box.Extents.Y.AsFloat * 2 : 0.5f;
+            if (e.Climbed) {
+                parent.PlaySound(SoundEffect.Player_Sound_Jump);
+                Vector3 feet = parent.transform.position + new Vector3(0, 0.05f, -1.5f);
+                SmashVfx.Burst(feet, 8, new Color(0.9f, 0.9f, 0.85f, 0.8f), new Color(0.7f, 0.7f, 0.65f, 0.6f), 0.5f, 1.8f, 0.2f, 0.35f, 0.3f, 0.5f,
+                    90, 160, drag: 0.4f, additive: false);
+            } else {
+                parent.PlaySound(SoundEffect.Player_Sound_Crouch);
+                Vector3 hands = parent.transform.position + new Vector3(right ? 0.25f : -0.25f, height, -1.5f);
+                SmashVfx.Glow(hands, new Color(1f, 1f, 0.8f, 0.8f), 0.15f, 0.6f, 0.15f);
+                SmashVfx.Burst(hands, 6, Color.white, new Color(1f, 0.95f, 0.6f), 1.5f, 3.5f, 0.06f, 0.12f, 0.15f, 0.3f, 90, 180, drag: 0.3f);
+            }
+        }
+
+        /// <summary>Air dodge / roll: a whoosh, a puff where it started. The afterimages are drawn in LateUpdate.</summary>
+        private void OnSmashDodge(EventSmashDodge e) {
+            if (e.Entity != entity || !parent) {
+                return;
+            }
+            Vector3 center = parent.transform.position + new Vector3(0, e.Roll ? 0.2f : 0.4f, -1.5f);
+            float back = e.Direction > 0 ? 180 : 0;
+            if (e.Roll) {
+                parent.PlaySound(SoundEffect.Powerup_BlueShell_Enter);
+                SmashVfx.Burst(center + new Vector3(0, -0.15f, 0), 8, new Color(0.9f, 0.9f, 0.85f, 0.8f), new Color(0.7f, 0.7f, 0.65f, 0.6f),
+                    0.8f, 2.2f, 0.18f, 0.32f, 0.25f, 0.45f, back, 70, drag: 0.4f, additive: false);
+            } else {
+                parent.PlaySound(SoundEffect.Player_Sound_WallJump);
+                SmashVfx.Ring(center, new Color(0.6f, 0.95f, 1f, 0.9f), 0.3f, 1.6f, 0.2f);
+                SmashVfx.Burst(center, 12, Color.white, new Color(0.55f, 0.9f, 1f), 3, 7, 0.06f, 0.12f, 0.15f, 0.3f, back, 50, stretched: true, drag: 0.2f);
+            }
+            lastGhostTime = 0;
+        }
+
+        /// <summary>Parry: bright white / cyan flash, double ring, a "clang", short freeze-frame shake.</summary>
+        private void OnSmashParry(EventSmashParry e) {
+            if (e.Entity != entity || !parent) {
+                return;
+            }
+            Vector3 pos = parent.transform.position + new Vector3(0, 0.45f, -1.6f);
+            Color cyan = new(0.45f, 0.95f, 1f, 1f);
+            parent.PlaySound(SoundEffect.Powerup_HammerSuit_Bounce);
+            GameVisualFx.Pulse(0.35f);
+            parent.PlaySound(SoundEffect.World_Starcoin_Collect);
+            SmashVfx.Glow(pos, new Color(0.85f, 1f, 1f, 1f), 0.5f, 3f, 0.25f);
+            SmashVfx.Ring(pos, cyan, 0.4f, 3.4f, 0.3f);
+            SmashVfx.Ring(pos, Color.white, 0.3f, 2.2f, 0.22f);
+            SmashVfx.Burst(pos, 18, Color.white, cyan, 4, 10, 0.1f, 0.2f, 0.25f, 0.5f, stars: true, drag: 0.2f);
+            bool involvesLocal = game.PlayerIsLocal(GetPlayer(e.Entity)) || game.PlayerIsLocal(GetPlayer(e.Attacker));
+            CameraAnimator.TriggerScreenshake(involvesLocal ? 0.2f : 0.08f);
+        }
+
+        /// <summary>While dodging: faint cyan afterimages left behind (intangible).</summary>
+        private void UpdateDodgeGhosts(MarioPlayer* mario, Vector3 playerPos) {
+            if (mario->SmashDodgeFrames == 0 || mario->IsDead) {
+                return;
+            }
+            if (Time.time - lastGhostTime < 0.035f) {
+                return;
+            }
+            lastGhostTime = Time.time;
+            Vector3 center = playerPos + new Vector3(0, mario->SmashDodgeIsRoll ? 0.25f : 0.4f, -1.4f);
+            SmashVfx.Glow(center, new Color(0.5f, 0.9f, 1f, 0.55f), 0.9f, 0.6f, 0.22f);
+            SmashVfx.Glow(center, new Color(1f, 1f, 1f, 0.35f), 0.45f, 0.3f, 0.15f);
+        }
+
+        private PlayerRef GetPlayer(EntityRef e) {
+            Frame f = game.Frames.Predicted;
+            return f.Unsafe.TryGetPointer(e, out MarioPlayer* m) ? m->PlayerRef : PlayerRef.None;
         }
 
         //---Shared resources

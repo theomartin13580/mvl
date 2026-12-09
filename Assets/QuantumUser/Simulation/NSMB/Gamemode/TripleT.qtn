@@ -17,3 +17,38 @@ event BatSwung {
 	bool FacingRight;
 	int DurationFrames;
 }
+
+// Triple T baseball (see TripleTSystem.UpdateBaseballs): a ball that players hit back and forth with the bat.
+// Neutral (no owner): falls and bounces. Live (batted): flies straight, faster with each hit (rally), bounces off
+// walls and launches the first opponent it touches.
+component TripleTBall {
+	FPVector2 Velocity;
+	EntityRef Owner;     // last batter (None = neutral, harmless)
+	FP Speed;            // speed of the current flight
+	byte Rally;          // hits in a row without hitting a player
+	ushort LiveFrames;   // frames since it was batted
+	ushort StuckFrames;  // frames spent inside the ground (destroyed if too long)
+}
+
+global {
+	int TripleTBallTimer; // frames before a new ball appears
+}
+
+event TripleTBallBatted {
+	EntityRef Ball;
+	EntityRef Batter;
+	FPVector2 Position;
+	byte Rally;
+}
+
+event TripleTBallHitPlayer {
+	EntityRef Ball;
+	EntityRef Victim;
+	FPVector2 Position;
+	byte Rally;
+}
+
+event TripleTBallBounced {
+	EntityRef Ball;
+	FPVector2 Position;
+}

@@ -606,6 +606,14 @@ namespace Quantum {
                 // Ice Shield powerup
                 return false;
             }
+            if (SmashSpawnProtectFrames > 0 || SmashDodgeFrames > 0) {
+                // Smash Bros: protected for a moment after respawning, intangible while dodging / rolling
+                return false;
+            }
+            if (attacker != entity && SmashBrosGamemode.TryParry(f, entity, f.Unsafe.GetPointer<MarioPlayer>(entity), attacker)) {
+                // Smash Bros: perfect shield timing
+                return false;
+            }
             if (BooFrames > 0 && attacker != entity) {
                 // Boo powerup: a ghost can't be knocked back by anything else
                 return false;

@@ -17,6 +17,16 @@ namespace NSMB.Cameras {
         private static event Action<float> OnScreenshake;
         public static void TriggerScreenshake(float duration) => OnScreenshake?.Invoke(duration);
 
+        // Dramatic zoom on a point (Smash Bros last KO), in unscaled time
+        private static Vector2 focusPoint;
+        private static float focusZoom = 1, focusStartTime = -100, focusDuration;
+        public static void FocusOn(Vector2 point, float zoom, float duration) {
+            focusPoint = point;
+            focusZoom = Mathf.Max(1, zoom);
+            focusDuration = Mathf.Max(0.1f, duration);
+            focusStartTime = Time.unscaledTime;
+        }
+
         //---Properties
         public EntityRef Target => playerElements.Entity;
         public CameraMode Mode { get; set; } = CameraMode.FollowPlayer;
@@ -80,6 +90,10 @@ namespace NSMB.Cameras {
                 break;
             }
 
+            if (Mode == CameraMode.FollowPlayer) {
+                ApplyFocus();
+            }
+
             secondaryPositioners.RemoveAll(scp => !scp);
             secondaryPositioners.ForEach(scp => scp.UpdatePosition());
 
@@ -92,6 +106,32 @@ namespace NSMB.Cameras {
             if (lmb || !mmb) {
                 previousPointer = ourCamera.ScreenToViewportPoint(Settings.Controls.UI.Point.ReadValue<Vector2>());
             }
+        }
+
+        /// <summary>FocusOn: eases in toward the point and zooms, holds, then eases back.</summary>
+        private float focusBaseSize, focusAppliedSize = -1;
+        private void ApplyFocus() {
+            // The follow code sets the size every frame; if it didn't (no target), start again from the unzoomed size
+            float size = ourCamera.orthographicSize;
+            if (focusAppliedSize >= 0 && Mathf.Approximately(size, focusAppliedSize)) {
+                size = focusBaseSize;
+            }
+            focusBaseSize = size;
+            float elapsed = Time.unscaledTime - focusStartTime;
+            if (elapsed < 0 || elapsed > focusDuration) {
+                if (focusAppliedSize >= 0) {
+                    ourCamera.orthographicSize = size;
+                    focusAppliedSize = -1;
+                }
+                return;
+            }
+            float weight = Mathf.Clamp01(Mathf.Min(elapsed / 0.2f, (focusDuration - elapsed) / 0.35f));
+            weight = weight * weight * (3 - 2 * weight);
+            Vector3 position = ourCamera.transform.position;
+            Vector3 target = new(focusPoint.x, focusPoint.y, position.z);
+            ourCamera.transform.position = Vector3.Lerp(position, target, weight);
+            focusAppliedSize = Mathf.Lerp(size, size / focusZoom, weight);
+            ourCamera.orthographicSize = focusAppliedSize;
         }
 
         private void UpdateCameraFollowPlayerTweening(CallbackUpdateView e) {

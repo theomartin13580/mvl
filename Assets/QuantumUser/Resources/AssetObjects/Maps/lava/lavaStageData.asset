@@ -22,7 +22,7 @@ MonoBehaviour:
   TranslationKey: lava
   GroupingTranslationKey: level.header.modes
   DiscordStageImage: 
-  SortOrder: 8
+  SortOrder: 10
   Icon: {fileID: 21300000, guid: db2bb15e68990db4582869c4a4d80c44, type: 3}
   MainMenuPreviewPrefab: {fileID: 3317826608246276711, guid: ebdf6168af9c95b4e9acde47e15bd152,
     type: 3}
@@ -81,7 +81,7 @@ MonoBehaviour:
   SfxOverrides: []
   MainMusic:
   - Id:
-      Value: 327903093328006158
+      Value: 458588638148856391
   InvincibleMusic:
     Id:
       Value: 289056355789154037

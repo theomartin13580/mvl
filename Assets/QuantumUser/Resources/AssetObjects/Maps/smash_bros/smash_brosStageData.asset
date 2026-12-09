@@ -80,7 +80,7 @@ MonoBehaviour:
   SfxOverrides: []
   MainMusic:
   - Id:
-      Value: 327903093328006158
+      Value: 458588638148856391
   InvincibleMusic:
     Id:
       Value: 289056355789154037
@@ -955,7 +955,7 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 3142821069186826319
     Rotation: 0
     Flags: 0
   - Tile:
@@ -1195,9 +1195,9 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
+        Value: 3062554446330913636
+    Rotation: 65534
+    Flags: 1
   - Tile:
       Id:
         Value: 0
@@ -1265,7 +1265,7 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 2134965707845008500
     Rotation: 0
     Flags: 0
   - Tile:
@@ -1575,7 +1575,7 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 2134965707845008500
     Rotation: 0
     Flags: 0
   - Tile:
@@ -1840,7 +1840,12 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 3364518908705548368
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 2537380237472021758
     Rotation: 0
     Flags: 0
   - Tile:
@@ -1880,12 +1885,7 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
+        Value: 2134965707845008500
     Rotation: 0
     Flags: 0
   - Tile:
@@ -2185,27 +2185,27 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 3142821069186826319
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 3142821069186826319
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 3142821069186826319
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 3142821069186826319
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 3142821069186826319
     Rotation: 0
     Flags: 0
   - Tile:

@@ -1420,7 +1420,7 @@ namespace Quantum {
   }
   [StructLayout(LayoutKind.Explicit)]
   public unsafe partial struct _globals_ {
-    public const Int32 SIZE = 3248;
+    public const Int32 SIZE = 3256;
     public const Int32 ALIGNMENT = 8;
     [FieldOffset(0)]
     public AssetRef<Map> Map;
@@ -1449,13 +1449,13 @@ namespace Quantum {
     public BitSet10 PlayerLastConnectionState;
     [FieldOffset(1824)]
     public UInt16 BigStarSpawnTimer;
-    [FieldOffset(1912)]
+    [FieldOffset(1920)]
     public EntityRef MainBigStar;
-    [FieldOffset(1888)]
+    [FieldOffset(1896)]
     public BitSet64 UsedStarSpawns;
     [FieldOffset(1832)]
     public Int32 BombPickupTimer;
-    [FieldOffset(1928)]
+    [FieldOffset(1936)]
     public GameRules Rules;
     [FieldOffset(1818)]
     public GameState GameState;
@@ -1463,7 +1463,7 @@ namespace Quantum {
     public Int32 StartFrame;
     [FieldOffset(1852)]
     public Int32 TotalGamesPlayed;
-    [FieldOffset(1868)]
+    [FieldOffset(1872)]
     public QBoolean IsStartGameCountdownActive;
     [FieldOffset(1826)]
     public UInt16 GameStartFrames;
@@ -1473,22 +1473,22 @@ namespace Quantum {
     public UInt16 AutomaticStageRefreshInterval;
     [FieldOffset(1822)]
     public UInt16 AutomaticStageRefreshTimer;
-    [FieldOffset(2048)]
+    [FieldOffset(2056)]
     [FramePrinter.FixedArrayAttribute(typeof(PlayerInformation), 10)]
     private fixed Byte _PlayerInfo_[1200];
     [FieldOffset(1816)]
     public Byte RealPlayers;
     [FieldOffset(1817)]
     public Byte TotalMarios;
-    [FieldOffset(1880)]
+    [FieldOffset(1888)]
     public AssetRef<Map> PreviousStage;
-    [FieldOffset(1856)]
+    [FieldOffset(1860)]
     public Int32 WinningTeam;
-    [FieldOffset(1864)]
+    [FieldOffset(1868)]
     public QBoolean HasWinner;
-    [FieldOffset(1896)]
-    public EntityRef HotPotatoCarrier;
     [FieldOffset(1904)]
+    public EntityRef HotPotatoCarrier;
+    [FieldOffset(1912)]
     public EntityRef HotPotatoPreviousCarrier;
     [FieldOffset(1836)]
     public Int32 HotPotatoFrames;
@@ -1496,17 +1496,21 @@ namespace Quantum {
     public Int32 HotPotatoMaxFrames;
     [FieldOffset(1828)]
     public UInt16 HotPotatoCooldown;
-    [FieldOffset(1860)]
+    [FieldOffset(1864)]
     public PlayerRef Host;
-    [FieldOffset(1872)]
+    [FieldOffset(1880)]
     [AllocateOnComponentAdded()]
     public QDictionaryPtr<PlayerRef, EntityRef> PlayerDatas;
-    [FieldOffset(1876)]
+    [FieldOffset(1884)]
     [AllocateOnComponentAdded()]
     public QListPtr<BannedPlayerInfo> BannedPlayerIds;
     [FieldOffset(1844)]
     public Int32 SmashItemTimer;
-    [FieldOffset(1920)]
+    [FieldOffset(1876)]
+    public QBoolean SmashSuddenDeath;
+    [FieldOffset(1856)]
+    public Int32 TripleTBallTimer;
+    [FieldOffset(1928)]
     public FP Timer;
     public readonly FixedArray<Input> input {
       get {
@@ -1561,6 +1565,8 @@ namespace Quantum {
         hash = hash * 31 + PlayerDatas.GetHashCode();
         hash = hash * 31 + BannedPlayerIds.GetHashCode();
         hash = hash * 31 + SmashItemTimer.GetHashCode();
+        hash = hash * 31 + SmashSuddenDeath.GetHashCode();
+        hash = hash * 31 + TripleTBallTimer.GetHashCode();
         hash = hash * 31 + Timer.GetHashCode();
         return hash;
       }
@@ -1603,10 +1609,12 @@ namespace Quantum {
         serializer.Stream.Serialize(&p->SmashItemTimer);
         serializer.Stream.Serialize(&p->StartFrame);
         serializer.Stream.Serialize(&p->TotalGamesPlayed);
+        serializer.Stream.Serialize(&p->TripleTBallTimer);
         serializer.Stream.Serialize(&p->WinningTeam);
         PlayerRef.Serialize(&p->Host, serializer);
         QBoolean.Serialize(&p->HasWinner, serializer);
         QBoolean.Serialize(&p->IsStartGameCountdownActive, serializer);
+        QBoolean.Serialize(&p->SmashSuddenDeath, serializer);
         QDictionary.Serialize(&p->PlayerDatas, serializer, Statics.SerializePlayerRef, Statics.SerializeEntityRef);
         QList.Serialize(&p->BannedPlayerIds, serializer, Statics.SerializeBannedPlayerInfo);
         AssetRef.Serialize(&p->PreviousStage, serializer);
@@ -2962,37 +2970,37 @@ namespace Quantum {
   }
   [StructLayout(LayoutKind.Explicit)]
   public unsafe partial struct MarioPlayer : Quantum.IComponent {
-    public const Int32 SIZE = 272;
+    public const Int32 SIZE = 368;
     public const Int32 ALIGNMENT = 8;
-    [FieldOffset(136)]
+    [FieldOffset(176)]
     public AssetRef<MarioPlayerPhysicsInfo> PhysicsAsset;
-    [FieldOffset(128)]
+    [FieldOffset(168)]
     public AssetRef<CharacterAsset> CharacterAsset;
-    [FieldOffset(84)]
+    [FieldOffset(112)]
     [ExcludeFromPrototype()]
     public PlayerRef PlayerRef;
-    [FieldOffset(38)]
-    [ExcludeFromPrototype()]
-    public Byte SpawnpointIndex;
-    [FieldOffset(46)]
-    [ExcludeFromPrototype()]
-    public PowerupState CurrentPowerupState;
-    [FieldOffset(48)]
-    [ExcludeFromPrototype()]
-    public PowerupState PreviousPowerupState;
     [FieldOffset(47)]
     [ExcludeFromPrototype()]
+    public Byte SpawnpointIndex;
+    [FieldOffset(55)]
+    [ExcludeFromPrototype()]
+    public PowerupState CurrentPowerupState;
+    [FieldOffset(57)]
+    [ExcludeFromPrototype()]
+    public PowerupState PreviousPowerupState;
+    [FieldOffset(56)]
+    [ExcludeFromPrototype()]
     public PowerupState FusedPowerup;
-    [FieldOffset(49)]
+    [FieldOffset(58)]
     [ExcludeFromPrototype()]
     public PowerupState UpgradedPowerup;
-    [FieldOffset(144)]
+    [FieldOffset(184)]
     [ExcludeFromPrototype()]
     public AssetRef<PowerupAsset> ReserveItem;
-    [FieldOffset(256)]
+    [FieldOffset(352)]
     [ExcludeFromPrototype()]
     public RNGSession RNG;
-    [FieldOffset(216)]
+    [FieldOffset(280)]
     [ExcludeFromPrototype()]
     public GamemodeSpecificData GamemodeData;
     [FieldOffset(4)]
@@ -3001,16 +3009,16 @@ namespace Quantum {
     [FieldOffset(20)]
     [ExcludeFromPrototype()]
     public Byte Lives;
-    [FieldOffset(88)]
+    [FieldOffset(116)]
     [ExcludeFromPrototype()]
     public QBoolean Disconnected;
-    [FieldOffset(96)]
+    [FieldOffset(124)]
     [ExcludeFromPrototype()]
     public QBoolean IsDead;
-    [FieldOffset(92)]
+    [FieldOffset(120)]
     [ExcludeFromPrototype()]
     public QBoolean FireDeath;
-    [FieldOffset(100)]
+    [FieldOffset(128)]
     [ExcludeFromPrototype()]
     public QBoolean IsRespawning;
     [FieldOffset(10)]
@@ -3025,7 +3033,7 @@ namespace Quantum {
     [FieldOffset(24)]
     [ExcludeFromPrototype()]
     public Byte NoLivesStarDirection;
-    [FieldOffset(152)]
+    [FieldOffset(192)]
     [ExcludeFromPrototype()]
     public BitSet21 Flags;
     [FieldOffset(11)]
@@ -3034,16 +3042,16 @@ namespace Quantum {
     [FieldOffset(37)]
     [ExcludeFromPrototype()]
     public Byte SlowTurnaroundFrames;
-    [FieldOffset(80)]
+    [FieldOffset(96)]
     [ExcludeFromPrototype()]
     public Int32 LastPushingFrame;
-    [FieldOffset(39)]
+    [FieldOffset(48)]
     [ExcludeFromPrototype()]
     public Byte StationaryFrames;
-    [FieldOffset(43)]
+    [FieldOffset(52)]
     [ExcludeFromPrototype()]
     public JumpState JumpState;
-    [FieldOffset(44)]
+    [FieldOffset(53)]
     [ExcludeFromPrototype()]
     public JumpState PreviousJumpState;
     [FieldOffset(18)]
@@ -3055,7 +3063,7 @@ namespace Quantum {
     [FieldOffset(5)]
     [ExcludeFromPrototype()]
     public Byte CoyoteTimeFrames;
-    [FieldOffset(76)]
+    [FieldOffset(92)]
     [ExcludeFromPrototype()]
     public Int32 LandedFrame;
     [FieldOffset(13)]
@@ -3064,10 +3072,10 @@ namespace Quantum {
     [FieldOffset(1)]
     [ExcludeFromPrototype()]
     public Byte CantJumpTimer;
-    [FieldOffset(42)]
+    [FieldOffset(51)]
     [ExcludeFromPrototype()]
     public Byte WallslideEndFrames;
-    [FieldOffset(41)]
+    [FieldOffset(50)]
     [ExcludeFromPrototype()]
     public Byte WalljumpFrames;
     [FieldOffset(16)]
@@ -3079,10 +3087,10 @@ namespace Quantum {
     [FieldOffset(15)]
     [ExcludeFromPrototype()]
     public Byte GroundpoundStandFrames;
-    [FieldOffset(45)]
+    [FieldOffset(54)]
     [ExcludeFromPrototype()]
     public KnockbackStrength CurrentKnockback;
-    [FieldOffset(72)]
+    [FieldOffset(88)]
     [ExcludeFromPrototype()]
     public Int32 KnockbackTick;
     [FieldOffset(9)]
@@ -3091,21 +3099,21 @@ namespace Quantum {
     [FieldOffset(19)]
     [ExcludeFromPrototype()]
     public Byte KnockbackGetupFrames;
-    [FieldOffset(184)]
+    [FieldOffset(224)]
     [ExcludeFromPrototype()]
     public EntityRef LastAttacker;
-    [FieldOffset(120)]
+    [FieldOffset(164)]
     [ExcludeFromPrototype()]
     [AllocateOnComponentAdded()]
     [FreeOnComponentRemoved()]
     public QListPtr<PowerupTransitionAnimation> PowerupTransitionQueue;
-    [FieldOffset(58)]
+    [FieldOffset(70)]
     [ExcludeFromPrototype()]
     public UInt16 InvincibilityFrames;
     [FieldOffset(23)]
     [ExcludeFromPrototype()]
     public Byte MegaMushroomStartFrames;
-    [FieldOffset(62)]
+    [FieldOffset(74)]
     [ExcludeFromPrototype()]
     public UInt16 MegaMushroomFrames;
     [FieldOffset(21)]
@@ -3144,16 +3152,16 @@ namespace Quantum {
     [FieldOffset(31)]
     [ExcludeFromPrototype()]
     public Byte PropellerDrillHoldFrames;
-    [FieldOffset(176)]
+    [FieldOffset(216)]
     [ExcludeFromPrototype()]
     public EntityRef HeldEntity;
-    [FieldOffset(68)]
+    [FieldOffset(84)]
     [ExcludeFromPrototype()]
     public Int32 HoldStartFrame;
-    [FieldOffset(160)]
+    [FieldOffset(200)]
     [ExcludeFromPrototype()]
     public EntityRef CurrentPipe;
-    [FieldOffset(224)]
+    [FieldOffset(288)]
     [ExcludeFromPrototype()]
     public FPVector2 PipeDirection;
     [FieldOffset(26)]
@@ -3162,40 +3170,40 @@ namespace Quantum {
     [FieldOffset(25)]
     [ExcludeFromPrototype()]
     public Byte PipeCooldownFrames;
-    [FieldOffset(40)]
+    [FieldOffset(49)]
     [ExcludeFromPrototype()]
     public Byte TauntFrames;
-    [FieldOffset(168)]
+    [FieldOffset(208)]
     [ExcludeFromPrototype()]
     public EntityRef CurrentSpinner;
-    [FieldOffset(52)]
+    [FieldOffset(64)]
     [ExcludeFromPrototype()]
     public UInt16 BooFrames;
-    [FieldOffset(50)]
+    [FieldOffset(62)]
     [ExcludeFromPrototype()]
     public UInt16 BooCooldownFrames;
-    [FieldOffset(60)]
+    [FieldOffset(72)]
     [ExcludeFromPrototype()]
     public UInt16 ItemCooldownFrames;
-    [FieldOffset(240)]
+    [FieldOffset(304)]
     [ExcludeFromPrototype()]
     public FPVector2 PipePosition;
-    [FieldOffset(108)]
+    [FieldOffset(136)]
     [ExcludeFromPrototype()]
     public QBoolean PipePlaced;
-    [FieldOffset(56)]
+    [FieldOffset(68)]
     [ExcludeFromPrototype()]
     public UInt16 IceShieldFrames;
-    [FieldOffset(54)]
-    [ExcludeFromPrototype()]
-    public UInt16 GoldCoinFrames;
     [FieldOffset(66)]
     [ExcludeFromPrototype()]
+    public UInt16 GoldCoinFrames;
+    [FieldOffset(82)]
+    [ExcludeFromPrototype()]
     public UInt16 StickyBombFrames;
-    [FieldOffset(192)]
+    [FieldOffset(240)]
     [ExcludeFromPrototype()]
     public EntityRef StickyBombOwner;
-    [FieldOffset(116)]
+    [FieldOffset(156)]
     [ExcludeFromPrototype()]
     public QBoolean UsedCapeBoost;
     [FieldOffset(3)]
@@ -3210,21 +3218,96 @@ namespace Quantum {
     [FieldOffset(8)]
     [ExcludeFromPrototype()]
     public Byte CustomThrowCooldownFrames;
-    [FieldOffset(208)]
+    [FieldOffset(264)]
     [ExcludeFromPrototype()]
     public FP SmashDamage;
-    [FieldOffset(112)]
+    [FieldOffset(152)]
     [ExcludeFromPrototype()]
     public QBoolean UsedAirJump;
-    [FieldOffset(200)]
+    [FieldOffset(248)]
     [ExcludeFromPrototype()]
     public FP ShieldHealth;
-    [FieldOffset(64)]
+    [FieldOffset(76)]
     [ExcludeFromPrototype()]
     public UInt16 ShieldBreakFrames;
-    [FieldOffset(104)]
+    [FieldOffset(132)]
     [ExcludeFromPrototype()]
     public QBoolean IsShielding;
+    [FieldOffset(40)]
+    [ExcludeFromPrototype()]
+    public Byte SmashHitlagFrames;
+    [FieldOffset(41)]
+    [ExcludeFromPrototype()]
+    public Byte SmashHitlagTotal;
+    [FieldOffset(320)]
+    [ExcludeFromPrototype()]
+    public FPVector2 SmashHitlagVelocity;
+    [FieldOffset(160)]
+    [ExcludeFromPrototype()]
+    public QBoolean UsedRecoveryJump;
+    [FieldOffset(43)]
+    [ExcludeFromPrototype()]
+    public Byte SmashLedgeSide;
+    [FieldOffset(78)]
+    [ExcludeFromPrototype()]
+    public UInt16 SmashLedgeFrames;
+    [FieldOffset(42)]
+    [ExcludeFromPrototype()]
+    public Byte SmashLedgeCooldown;
+    [FieldOffset(336)]
+    [ExcludeFromPrototype()]
+    public FPVector2 SmashLedgePosition;
+    [FieldOffset(80)]
+    [ExcludeFromPrototype()]
+    public UInt16 SmashSpawnProtectFrames;
+    [FieldOffset(144)]
+    [ExcludeFromPrototype()]
+    public QBoolean SmashWasRespawning;
+    [FieldOffset(39)]
+    [ExcludeFromPrototype()]
+    public Byte SmashDodgeFrames;
+    [FieldOffset(140)]
+    [ExcludeFromPrototype()]
+    public QBoolean SmashDodgeIsRoll;
+    [FieldOffset(59)]
+    [ExcludeFromPrototype()]
+    public SByte SmashDodgeDirection;
+    [FieldOffset(148)]
+    [ExcludeFromPrototype()]
+    public QBoolean UsedAirDodge;
+    [FieldOffset(38)]
+    [ExcludeFromPrototype()]
+    public Byte SmashDodgeCooldown;
+    [FieldOffset(60)]
+    [ExcludeFromPrototype()]
+    public SByte SmashTapDirection;
+    [FieldOffset(46)]
+    [ExcludeFromPrototype()]
+    public Byte SmashTapFrames;
+    [FieldOffset(44)]
+    [ExcludeFromPrototype()]
+    public Byte SmashShieldFrames;
+    [FieldOffset(45)]
+    [ExcludeFromPrototype()]
+    public Byte SmashShieldReleaseFrames;
+    [FieldOffset(232)]
+    [ExcludeFromPrototype()]
+    public EntityRef SmashLastHitBy;
+    [FieldOffset(108)]
+    [ExcludeFromPrototype()]
+    public Int32 SmashLastHitFrame;
+    [FieldOffset(104)]
+    [ExcludeFromPrototype()]
+    public Int32 SmashKOs;
+    [FieldOffset(100)]
+    [ExcludeFromPrototype()]
+    public Int32 SmashFalls;
+    [FieldOffset(272)]
+    [ExcludeFromPrototype()]
+    public FP SmashDamageDealt;
+    [FieldOffset(256)]
+    [ExcludeFromPrototype()]
+    public FP SmashBestHit;
     [FieldOffset(0)]
     [ExcludeFromPrototype()]
     public Byte BombSmashSpecial;
@@ -3318,6 +3401,31 @@ namespace Quantum {
         hash = hash * 31 + ShieldHealth.GetHashCode();
         hash = hash * 31 + ShieldBreakFrames.GetHashCode();
         hash = hash * 31 + IsShielding.GetHashCode();
+        hash = hash * 31 + SmashHitlagFrames.GetHashCode();
+        hash = hash * 31 + SmashHitlagTotal.GetHashCode();
+        hash = hash * 31 + SmashHitlagVelocity.GetHashCode();
+        hash = hash * 31 + UsedRecoveryJump.GetHashCode();
+        hash = hash * 31 + SmashLedgeSide.GetHashCode();
+        hash = hash * 31 + SmashLedgeFrames.GetHashCode();
+        hash = hash * 31 + SmashLedgeCooldown.GetHashCode();
+        hash = hash * 31 + SmashLedgePosition.GetHashCode();
+        hash = hash * 31 + SmashSpawnProtectFrames.GetHashCode();
+        hash = hash * 31 + SmashWasRespawning.GetHashCode();
+        hash = hash * 31 + SmashDodgeFrames.GetHashCode();
+        hash = hash * 31 + SmashDodgeIsRoll.GetHashCode();
+        hash = hash * 31 + SmashDodgeDirection.GetHashCode();
+        hash = hash * 31 + UsedAirDodge.GetHashCode();
+        hash = hash * 31 + SmashDodgeCooldown.GetHashCode();
+        hash = hash * 31 + SmashTapDirection.GetHashCode();
+        hash = hash * 31 + SmashTapFrames.GetHashCode();
+        hash = hash * 31 + SmashShieldFrames.GetHashCode();
+        hash = hash * 31 + SmashShieldReleaseFrames.GetHashCode();
+        hash = hash * 31 + SmashLastHitBy.GetHashCode();
+        hash = hash * 31 + SmashLastHitFrame.GetHashCode();
+        hash = hash * 31 + SmashKOs.GetHashCode();
+        hash = hash * 31 + SmashFalls.GetHashCode();
+        hash = hash * 31 + SmashDamageDealt.GetHashCode();
+        hash = hash * 31 + SmashBestHit.GetHashCode();
         hash = hash * 31 + BombSmashSpecial.GetHashCode();
         return hash;
       }
@@ -3376,6 +3484,15 @@ namespace Quantum {
         serializer.Stream.Serialize(&p->ShellSlowdownFrames);
         serializer.Stream.Serialize(&p->ShellSpeedStage);
         serializer.Stream.Serialize(&p->SlowTurnaroundFrames);
+        serializer.Stream.Serialize(&p->SmashDodgeCooldown);
+        serializer.Stream.Serialize(&p->SmashDodgeFrames);
+        serializer.Stream.Serialize(&p->SmashHitlagFrames);
+        serializer.Stream.Serialize(&p->SmashHitlagTotal);
+        serializer.Stream.Serialize(&p->SmashLedgeCooldown);
+        serializer.Stream.Serialize(&p->SmashLedgeSide);
+        serializer.Stream.Serialize(&p->SmashShieldFrames);
+        serializer.Stream.Serialize(&p->SmashShieldReleaseFrames);
+        serializer.Stream.Serialize(&p->SmashTapFrames);
         serializer.Stream.Serialize(&p->SpawnpointIndex);
         serializer.Stream.Serialize(&p->StationaryFrames);
         serializer.Stream.Serialize(&p->TauntFrames);
@@ -3388,6 +3505,8 @@ namespace Quantum {
         serializer.Stream.Serialize((Byte*)&p->FusedPowerup);
         serializer.Stream.Serialize((Byte*)&p->PreviousPowerupState);
         serializer.Stream.Serialize((Byte*)&p->UpgradedPowerup);
+        serializer.Stream.Serialize(&p->SmashDodgeDirection);
+        serializer.Stream.Serialize(&p->SmashTapDirection);
         serializer.Stream.Serialize(&p->BooCooldownFrames);
         serializer.Stream.Serialize(&p->BooFrames);
         serializer.Stream.Serialize(&p->GoldCoinFrames);
@@ -3396,11 +3515,16 @@ namespace Quantum {
         serializer.Stream.Serialize(&p->ItemCooldownFrames);
         serializer.Stream.Serialize(&p->MegaMushroomFrames);
         serializer.Stream.Serialize(&p->ShieldBreakFrames);
+        serializer.Stream.Serialize(&p->SmashLedgeFrames);
+        serializer.Stream.Serialize(&p->SmashSpawnProtectFrames);
         serializer.Stream.Serialize(&p->StickyBombFrames);
         serializer.Stream.Serialize(&p->HoldStartFrame);
         serializer.Stream.Serialize(&p->KnockbackTick);
         serializer.Stream.Serialize(&p->LandedFrame);
         serializer.Stream.Serialize(&p->LastPushingFrame);
+        serializer.Stream.Serialize(&p->SmashFalls);
+        serializer.Stream.Serialize(&p->SmashKOs);
+        serializer.Stream.Serialize(&p->SmashLastHitFrame);
         PlayerRef.Serialize(&p->PlayerRef, serializer);
         QBoolean.Serialize(&p->Disconnected, serializer);
         QBoolean.Serialize(&p->FireDeath, serializer);
@@ -3408,8 +3532,12 @@ namespace Quantum {
         QBoolean.Serialize(&p->IsRespawning, serializer);
         QBoolean.Serialize(&p->IsShielding, serializer);
         QBoolean.Serialize(&p->PipePlaced, serializer);
+        QBoolean.Serialize(&p->SmashDodgeIsRoll, serializer);
+        QBoolean.Serialize(&p->SmashWasRespawning, serializer);
+        QBoolean.Serialize(&p->UsedAirDodge, serializer);
         QBoolean.Serialize(&p->UsedAirJump, serializer);
         QBoolean.Serialize(&p->UsedCapeBoost, serializer);
+        QBoolean.Serialize(&p->UsedRecoveryJump, serializer);
         QList.Serialize(&p->PowerupTransitionQueue, serializer, Statics.SerializePowerupTransitionAnimation);
         AssetRef.Serialize(&p->CharacterAsset, serializer);
         AssetRef.Serialize(&p->PhysicsAsset, serializer);
@@ -3419,12 +3547,17 @@ namespace Quantum {
         EntityRef.Serialize(&p->CurrentSpinner, serializer);
         EntityRef.Serialize(&p->HeldEntity, serializer);
         EntityRef.Serialize(&p->LastAttacker, serializer);
+        EntityRef.Serialize(&p->SmashLastHitBy, serializer);
         EntityRef.Serialize(&p->StickyBombOwner, serializer);
         FP.Serialize(&p->ShieldHealth, serializer);
+        FP.Serialize(&p->SmashBestHit, serializer);
         FP.Serialize(&p->SmashDamage, serializer);
+        FP.Serialize(&p->SmashDamageDealt, serializer);
         Quantum.GamemodeSpecificData.Serialize(&p->GamemodeData, serializer);
         FPVector2.Serialize(&p->PipeDirection, serializer);
         FPVector2.Serialize(&p->PipePosition, serializer);
+        FPVector2.Serialize(&p->SmashHitlagVelocity, serializer);
+        FPVector2.Serialize(&p->SmashLedgePosition, serializer);
         RNGSession.Serialize(&p->RNG, serializer);
     }
   }
@@ -3921,6 +4054,44 @@ namespace Quantum {
         var p = (StarCoin*)ptr;
         serializer.Stream.Serialize(&p->DespawnCounter);
         EntityRef.Serialize(&p->Collector, serializer);
+    }
+  }
+  [StructLayout(LayoutKind.Explicit)]
+  public unsafe partial struct TripleTBall : Quantum.IComponent {
+    public const Int32 SIZE = 40;
+    public const Int32 ALIGNMENT = 8;
+    [FieldOffset(24)]
+    public FPVector2 Velocity;
+    [FieldOffset(8)]
+    public EntityRef Owner;
+    [FieldOffset(16)]
+    public FP Speed;
+    [FieldOffset(0)]
+    public Byte Rally;
+    [FieldOffset(2)]
+    public UInt16 LiveFrames;
+    [FieldOffset(4)]
+    public UInt16 StuckFrames;
+    public override readonly Int32 GetHashCode() {
+      unchecked { 
+        var hash = 14851;
+        hash = hash * 31 + Velocity.GetHashCode();
+        hash = hash * 31 + Owner.GetHashCode();
+        hash = hash * 31 + Speed.GetHashCode();
+        hash = hash * 31 + Rally.GetHashCode();
+        hash = hash * 31 + LiveFrames.GetHashCode();
+        hash = hash * 31 + StuckFrames.GetHashCode();
+        return hash;
+      }
+    }
+    public static void Serialize(void* ptr, FrameSerializer serializer) {
+        var p = (TripleTBall*)ptr;
+        serializer.Stream.Serialize(&p->Rally);
+        serializer.Stream.Serialize(&p->LiveFrames);
+        serializer.Stream.Serialize(&p->StuckFrames);
+        EntityRef.Serialize(&p->Owner, serializer);
+        FP.Serialize(&p->Speed, serializer);
+        FPVector2.Serialize(&p->Velocity, serializer);
     }
   }
   [StructLayout(LayoutKind.Explicit)]
@@ -4570,6 +4741,8 @@ namespace Quantum {
       BuildSignalsArrayOnComponentRemoved<Transform2DVertical>();
       BuildSignalsArrayOnComponentAdded<Transform3D>();
       BuildSignalsArrayOnComponentRemoved<Transform3D>();
+      BuildSignalsArrayOnComponentAdded<Quantum.TripleTBall>();
+      BuildSignalsArrayOnComponentRemoved<Quantum.TripleTBall>();
       BuildSignalsArrayOnComponentAdded<View>();
       BuildSignalsArrayOnComponentRemoved<View>();
       BuildSignalsArrayOnComponentAdded<Quantum.WrappingObject>();
@@ -5110,12 +5283,13 @@ namespace Quantum {
       typeRegistry.Register(typeof(Transform2D), Transform2D.SIZE);
       typeRegistry.Register(typeof(Transform2DVertical), Transform2DVertical.SIZE);
       typeRegistry.Register(typeof(Transform3D), Transform3D.SIZE);
+      typeRegistry.Register(typeof(Quantum.TripleTBall), Quantum.TripleTBall.SIZE);
       typeRegistry.Register(typeof(View), View.SIZE);
       typeRegistry.Register(typeof(Quantum.WrappingObject), Quantum.WrappingObject.SIZE);
       typeRegistry.Register(typeof(Quantum._globals_), Quantum._globals_.SIZE);
     }
     static partial void InitComponentTypeIdGen() {
-      ComponentTypeId.Reset(ComponentTypeId.BuiltInComponentCount + 44)
+      ComponentTypeId.Reset(ComponentTypeId.BuiltInComponentCount + 45)
         .AddBuiltInComponents()
         .Add<Quantum.BatSwinger>(Quantum.BatSwinger.Serialize, null, null, ComponentFlags.None)
         .Add<Quantum.BetterPhysicsObject>(Quantum.BetterPhysicsObject.Serialize, Quantum.BetterPhysicsObject.OnAdded, Quantum.BetterPhysicsObject.OnRemoved, ComponentFlags.None)
@@ -5160,6 +5334,7 @@ namespace Quantum {
         .Add<Quantum.SpecialBomb>(Quantum.SpecialBomb.Serialize, null, null, ComponentFlags.None)
         .Add<Quantum.Spinner>(Quantum.Spinner.Serialize, Quantum.Spinner.OnAdded, Quantum.Spinner.OnRemoved, ComponentFlags.None)
         .Add<Quantum.StarCoin>(Quantum.StarCoin.Serialize, null, null, ComponentFlags.None)
+        .Add<Quantum.TripleTBall>(Quantum.TripleTBall.Serialize, null, null, ComponentFlags.None)
         .Add<Quantum.WrappingObject>(Quantum.WrappingObject.Serialize, null, null, ComponentFlags.None)
         .Finish();
     }

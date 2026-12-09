@@ -155,33 +155,10 @@ namespace Quantum {
             var bobombB = f.Unsafe.GetPointer<Bobomb>(bobombBEntity);
             var bobombHoldableA = f.Unsafe.GetPointer<Holdable>(bobombAEntity);
             var bobombHoldableB = f.Unsafe.GetPointer<Holdable>(bobombBEntity);
-            var bobombPhysicsObjectA = f.Unsafe.GetPointer<PhysicsObject>(bobombAEntity);
-            var bobombPhysicsObjectB = f.Unsafe.GetPointer<PhysicsObject>(bobombBEntity);
 
-            if (BombSmashGamemode.IsActive(f)) {
-                // Bomb Smash: Bob-ombs never kill each other. Walking ones still turn around, lit ones pass through.
-                if (bobombA->CurrentDetonationFrames == 0 && bobombB->CurrentDetonationFrames == 0
-                    && !f.Exists(bobombHoldableA->Holder) && !f.Exists(bobombHoldableB->Holder)) {
-                    EnemySystem.EnemyBumpTurnaround(f, bobombAEntity, bobombBEntity);
-                }
-                return;
-            }
-
-            bool kickedA = bobombA->CurrentDetonationFrames > 0 && bobombPhysicsObjectA->Velocity.Magnitude > FP._0_33;
-            bool kickedB = bobombB->CurrentDetonationFrames > 0 && bobombPhysicsObjectB->Velocity.Magnitude > FP._0_33;
-            bool eitherHeld = f.Exists(bobombHoldableA->Holder) || f.Exists(bobombHoldableB->Holder);
-
-            bool anyDamaged = false;
-            if (kickedA || eitherHeld) {
-                bobombB->Kill(f, bobombBEntity, bobombAEntity, EnemyKillReason.Special);
-                anyDamaged = true;
-            }
-            if (kickedB || eitherHeld) {
-                bobombA->Kill(f, bobombAEntity, bobombBEntity, EnemyKillReason.Special);
-                anyDamaged = true;
-            }
-
-            if (!anyDamaged) {
+            // Bob-ombs never kill each other (every gamemode). Walking ones still turn around, lit ones pass through.
+            if (bobombA->CurrentDetonationFrames == 0 && bobombB->CurrentDetonationFrames == 0
+                && !f.Exists(bobombHoldableA->Holder) && !f.Exists(bobombHoldableB->Holder)) {
                 EnemySystem.EnemyBumpTurnaround(f, bobombAEntity, bobombBEntity);
             }
         }
@@ -361,8 +338,10 @@ namespace Quantum {
         }
 
         public void OnBobombExplodeEntity(Frame f, EntityRef bobombEntity, EntityRef entity) {
-            if (BombSmashGamemode.IsActive(f)) {
-                // Bomb Smash: an explosion doesn't kill the other Bob-ombs around it.
+            // An explosion doesn't kill the other Bob-ombs around it (every gamemode): Bob-ombs never kill each other.
+            // Other sources using this signal (the baseball bat, see TripleTSystem) still knock them out,
+            // except in Bomb Smash where Bob-ombs are the weapons.
+            if (f.Has<Bobomb>(bobombEntity) || BombSmashGamemode.IsActive(f)) {
                 return;
             }
             if (f.Unsafe.TryGetPointer(entity, out Bobomb* bobomb)) {

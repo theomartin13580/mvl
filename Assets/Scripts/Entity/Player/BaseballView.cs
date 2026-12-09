@@ -1,0 +1,328 @@
+using NSMB.Cameras;
+using NSMB.Sound;
+using NSMB.Utilities;
+using NSMB.Utilities.Extensions;
+using Quantum;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace NSMB.Entities.Player {
+    /// <summary>
+    /// View of the Triple T baseballs (TripleTBall entities, see TripleTSystem): a spinning ball with a trail that
+    /// heats up with the rally (white, yellow, orange, red + glow), hit sounds that climb like a shell combo,
+    /// sparks and shockwaves. Created once per scene while a game runs; the balls have no prefab.
+    /// </summary>
+    public unsafe class BaseballView : MonoBehaviour {
+
+        private class Visual {
+            public GameObject Root;
+            public Transform Ball;
+            public MeshRenderer Glow;
+            public TrailRenderer Trail;
+            public float Spin;
+            public float LastGlowPulse;
+        }
+
+        private static BaseballView instance;
+        private static Texture2D ballTexture;
+
+        private QuantumGame game;
+        private readonly Dictionary<EntityRef, Visual> visuals = new();
+        private readonly List<EntityRef> toRemove = new();
+        private MaterialPropertyBlock block;
+        private AudioSource stageSfx, fallbackSfx;
+
+        private static readonly SoundEffect[] RallySounds = {
+            SoundEffect.Enemy_Shell_Kick, SoundEffect.Enemy_Shell_Combo1, SoundEffect.Enemy_Shell_Combo2, SoundEffect.Enemy_Shell_Combo3,
+            SoundEffect.Enemy_Shell_Combo4, SoundEffect.Enemy_Shell_Combo5, SoundEffect.Enemy_Shell_Combo6, SoundEffect.Enemy_Shell_Combo7,
+        };
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void Init() {
+            // Named handler, removed first: "Reload Domain" is off, statics survive between Play sessions
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded -= OnSceneLoaded;
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
+            TryCreate();
+        }
+
+        private static void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode) {
+            TryCreate();
+        }
+
+        private static void TryCreate() {
+            if (instance || QuantumRunner.DefaultGame is not QuantumGame running) {
+                return;
+            }
+            GameObject root = new("BaseballView");
+            instance = root.AddComponent<BaseballView>();
+            instance.game = running;
+            instance.block = new MaterialPropertyBlock();
+            QuantumEvent.Subscribe<EventTripleTBallBatted>(instance, instance.OnBatted, QuantumViewUtils.FilterOutReplayFastForward);
+            QuantumEvent.Subscribe<EventTripleTBallHitPlayer>(instance, instance.OnHitPlayer, QuantumViewUtils.FilterOutReplayFastForward);
+            QuantumEvent.Subscribe<EventTripleTBallBounced>(instance, instance.OnBounced, QuantumViewUtils.FilterOutReplayFastForward);
+        }
+
+        public void OnDestroy() {
+            if (instance == this) {
+                instance = null;
+            }
+        }
+
+        public void LateUpdate() {
+            if (game == null || QuantumRunner.DefaultGame != game) {
+                Destroy(gameObject);
+                return;
+            }
+            Frame f = game.Frames.Predicted;
+            Frame fp = game.Frames.PredictedPrevious;
+            if (f == null) {
+                return;
+            }
+            FPRadius(f, out float radius);
+
+            // Create / move the visuals
+            foreach ((var entity, var ball) in f.Unsafe.GetComponentBlockIterator<TripleTBall>()) {
+                if (!f.Unsafe.TryGetPointer(entity, out Transform2D* transform)) {
+                    continue;
+                }
+                if (!visuals.TryGetValue(entity, out Visual visual)) {
+                    visual = CreateVisual(radius);
+                    visuals[entity] = visual;
+                }
+                Vector2 current = transform->Position.ToUnityVector2();
+                Vector2 position = current;
+                if (fp != null && fp.Unsafe.TryGetPointer(entity, out Transform2D* previous)) {
+                    Vector2 before = previous->Position.ToUnityVector2();
+                    if ((current - before).sqrMagnitude < 4) { // not wrapped around the level
+                        position = Vector2.Lerp(before, current, game.InterpolationFactor);
+                    }
+                }
+                bool teleported = (visual.Ball.position - new Vector3(position.x, position.y, visual.Ball.position.z)).sqrMagnitude > 4;
+                visual.Root.transform.position = new Vector3(position.x, position.y, -1f);
+                if (teleported) {
+                    visual.Trail.Clear();
+                }
+                UpdateLook(f, visual, ball, radius);
+            }
+
+            // Remove the visuals of balls that are gone
+            toRemove.Clear();
+            foreach (var pair in visuals) {
+                if (!f.Exists(pair.Key)) {
+                    toRemove.Add(pair.Key);
+                }
+            }
+            foreach (EntityRef entity in toRemove) {
+                Destroy(visuals[entity].Root);
+                visuals.Remove(entity);
+            }
+        }
+
+        private static void FPRadius(Frame f, out float radius) {
+            radius = 0.25f;
+            if (f.TryFindAsset(f.Global->Rules.Gamemode, out GamemodeAsset asset) && asset is TripleTGamemode tripleT) {
+                radius = tripleT.BallRadius.AsFloat;
+            }
+        }
+
+        private Visual CreateVisual(float radius) {
+            Visual visual = new() { Root = new GameObject("Baseball") };
+            visual.Root.transform.SetParent(transform, false);
+
+            // Glow behind the ball (rally)
+            GameObject glow = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Destroy(glow.GetComponent<Collider>());
+            glow.name = "Glow";
+            glow.transform.SetParent(visual.Root.transform, false);
+            glow.transform.localPosition = new Vector3(0, 0, 0.05f);
+            visual.Glow = glow.GetComponent<MeshRenderer>();
+            visual.Glow.sharedMaterial = SmashVfx.GetMaterial(SmashVfx.GetSoftTexture(), true);
+            SetupRenderer(visual.Glow, 59);
+
+            // The ball
+            GameObject ballQuad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Destroy(ballQuad.GetComponent<Collider>());
+            ballQuad.name = "Ball";
+            ballQuad.transform.SetParent(visual.Root.transform, false);
+            ballQuad.transform.localScale = Vector3.one * radius * 2.2f;
+            var ballRenderer = ballQuad.GetComponent<MeshRenderer>();
+            ballRenderer.sharedMaterial = SmashVfx.GetMaterial(GetBallTexture(), false);
+            SetupRenderer(ballRenderer, 61);
+            visual.Ball = ballQuad.transform;
+
+            // Trail
+            visual.Trail = visual.Root.AddComponent<TrailRenderer>();
+            visual.Trail.sharedMaterial = SmashVfx.GetMaterial(Texture2D.whiteTexture, true);
+            visual.Trail.time = 0.18f;
+            visual.Trail.minVertexDistance = 0.05f;
+            visual.Trail.widthCurve = new AnimationCurve(new Keyframe(0, 1), new Keyframe(1, 0));
+            visual.Trail.widthMultiplier = radius * 1.6f;
+            visual.Trail.shadowCastingMode = ShadowCastingMode.Off;
+            visual.Trail.receiveShadows = false;
+            visual.Trail.sortingOrder = 58;
+            visual.Trail.emitting = false;
+            return visual;
+        }
+
+        private static void SetupRenderer(MeshRenderer renderer, int order) {
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            renderer.sortingOrder = order;
+        }
+
+        private void UpdateLook(Frame f, Visual visual, TripleTBall* ball, float radius) {
+            bool live = f.Exists(ball->Owner);
+            Color heat = RallyColor(live ? ball->Rally : 0);
+
+            // Spin with the speed (rolling)
+            float vx = ball->Velocity.X.AsFloat;
+            visual.Spin -= vx / Mathf.Max(0.05f, radius) * Mathf.Rad2Deg * Time.deltaTime;
+            visual.Ball.localRotation = Quaternion.Euler(0, 0, visual.Spin);
+
+            // Trail: only when batted, hotter with the rally
+            visual.Trail.emitting = live;
+            if (live) {
+                Color end = heat;
+                end.a = 0;
+                visual.Trail.startColor = heat;
+                visual.Trail.endColor = end;
+                visual.Trail.time = 0.12f + Mathf.Min(ball->Rally, 8) * 0.03f;
+            }
+
+            // Glow: pulses when the rally gets hot
+            float glowSize = live ? radius * (3f + Mathf.Min(ball->Rally, 8) * 0.5f) : 0;
+            float pulse = 1 + Mathf.Sin(Time.time * 20) * 0.12f;
+            visual.Glow.transform.localScale = Vector3.one * glowSize * pulse;
+            Color glowColor = heat;
+            glowColor.a = live ? 0.35f + Mathf.Min(ball->Rally, 8) * 0.06f : 0;
+            float boost = GameVisualFx.EffectBoost; // glows with the bloom
+            glowColor = new Color(glowColor.r * boost, glowColor.g * boost, glowColor.b * boost, glowColor.a);
+            block.Clear();
+            block.SetColor("_BaseColor", glowColor);
+            block.SetColor("_Color", glowColor);
+            visual.Glow.SetPropertyBlock(block);
+
+            // Very hot: little sparks behind
+            if (live && ball->Rally >= 5 && Time.time - visual.LastGlowPulse > 0.05f) {
+                visual.LastGlowPulse = Time.time;
+                Vector3 pos = visual.Root.transform.position + new Vector3(0, 0, -0.1f);
+                float back = Mathf.Atan2(-ball->Velocity.Y.AsFloat, -vx) * Mathf.Rad2Deg;
+                SmashVfx.Burst(pos, 2, Color.white, heat, 1, 3, 0.05f, 0.1f, 0.15f, 0.3f, back, 60, drag: 0.2f);
+            }
+        }
+
+        /// <summary>White, yellow, orange, then red as the rally goes on.</summary>
+        private static Color RallyColor(int rally) {
+            if (rally <= 0) {
+                return Color.white;
+            }
+            Color[] steps = { Color.white, new(1f, 0.95f, 0.45f), new(1f, 0.6f, 0.15f), new(1f, 0.2f, 0.1f) };
+            float t = Mathf.Clamp01((rally - 1) / 6f) * (steps.Length - 1);
+            int i = Mathf.Min(Mathf.FloorToInt(t), steps.Length - 2);
+            return Color.Lerp(steps[i], steps[i + 1], t - i);
+        }
+
+        // ---- Events ----
+
+        private void OnBatted(EventTripleTBallBatted e) {
+            Vector3 pos = new(e.Position.X.AsFloat, e.Position.Y.AsFloat, -1.5f);
+            Color heat = RallyColor(e.Rally);
+            PlaySfx(RallySounds[Mathf.Clamp(e.Rally - 1, 0, RallySounds.Length - 1)]);
+            SmashVfx.Ring(pos, heat, 0.2f, 1.2f + Mathf.Min(e.Rally, 8) * 0.15f, 0.18f);
+            SmashVfx.Burst(pos, 8 + Mathf.Min(e.Rally, 8) * 2, Color.white, heat, 3, 8, 0.06f, 0.14f, 0.12f, 0.28f, stretched: true, drag: 0.2f);
+            if (e.Rally >= 4) {
+                SmashVfx.Glow(pos, heat, 0.3f, 2f, 0.15f);
+                CameraAnimator.TriggerScreenshake(0.05f + Mathf.Min(e.Rally, 10) * 0.01f);
+            }
+        }
+
+        private void OnHitPlayer(EventTripleTBallHitPlayer e) {
+            Vector3 pos = new(e.Position.X.AsFloat, e.Position.Y.AsFloat, -1.5f);
+            Color heat = RallyColor(Mathf.Max(1, e.Rally));
+            PlaySfx(SoundEffect.Player_Sound_Collision);
+            if (e.Rally >= 3) {
+                PlaySfx(SoundEffect.World_Starcoin_Collect); // "ding" on a long rally
+            }
+            SmashVfx.Glow(pos, heat, 0.4f, 2.2f + Mathf.Min(e.Rally, 8) * 0.2f, 0.2f);
+            SmashVfx.Ring(pos, Color.white, 0.3f, 2.4f, 0.25f);
+            SmashVfx.Burst(pos, 18 + Mathf.Min(e.Rally, 8) * 2, Color.white, heat, 4, 11, 0.08f, 0.18f, 0.2f, 0.4f, stretched: true, drag: 0.15f, stars: e.Rally >= 3);
+            CameraAnimator.TriggerScreenshake(0.12f + Mathf.Min(e.Rally, 8) * 0.03f);
+            if (e.Rally >= 4) {
+                GameVisualFx.Pulse(0.5f);
+            }
+        }
+
+        private void OnBounced(EventTripleTBallBounced e) {
+            PlaySfx(SoundEffect.World_Block_Bump, 0.5f);
+            Vector3 pos = new(e.Position.X.AsFloat, e.Position.Y.AsFloat, -1.5f);
+            SmashVfx.Burst(pos, 4, Color.white, new Color(0.9f, 0.9f, 0.8f), 1, 3, 0.04f, 0.08f, 0.1f, 0.2f, drag: 0.3f);
+        }
+
+        /// <summary>Through the stage sound source (game volume settings), or a local one if there is none.</summary>
+        private void PlaySfx(SoundEffect sound, float volume = 1f) {
+            if (!stageSfx) {
+                var stageSounds = FindFirstObjectByType<StageSoundManager>();
+                stageSfx = stageSounds ? stageSounds.GetComponent<AudioSource>() : null;
+            }
+            AudioSource source = stageSfx;
+            if (!source) {
+                if (!fallbackSfx) {
+                    fallbackSfx = gameObject.AddComponent<AudioSource>();
+                    fallbackSfx.playOnAwake = false;
+                }
+                source = fallbackSfx;
+            }
+            source.PlayOneShot(sound, volume: volume);
+        }
+
+        // ---- Texture ----
+
+        /// <summary>A baseball: white with soft shading and two red stitched seams.</summary>
+        private static Texture2D GetBallTexture() {
+            if (ballTexture) {
+                return ballTexture;
+            }
+            const int size = 64;
+            ballTexture = new Texture2D(size, size, TextureFormat.RGBA32, false) {
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+                name = "Baseball",
+            };
+            Color32[] pixels = new Color32[size * size];
+            float half = (size - 1) * 0.5f;
+            for (int y = 0; y < size; y++) {
+                for (int x = 0; x < size; x++) {
+                    float dx = (x - half) / half, dy = (y - half) / half;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    if (r > 1) {
+                        pixels[y * size + x] = new Color32(0, 0, 0, 0);
+                        continue;
+                    }
+                    // Shading: lit from the top left, dark outline
+                    float light = Mathf.Clamp01(1.05f - 0.35f * Mathf.Clamp01((dx - dy) * 0.5f + 0.3f) - Mathf.Pow(r, 6) * 0.35f);
+                    Color c = new Color(0.98f, 0.97f, 0.93f) * light;
+                    if (r > 0.9f) {
+                        c = Color.Lerp(c, new Color(0.35f, 0.33f, 0.3f), (r - 0.9f) / 0.1f);
+                    }
+                    // Seams: two arcs bulging toward the middle, drawn as little stitches
+                    foreach (float side in new[] { -1f, 1f }) {
+                        float cx = side * 1.35f;
+                        float dist = Mathf.Sqrt((dx - cx) * (dx - cx) + dy * dy);
+                        if (Mathf.Abs(dist - 0.95f) < 0.07f && r < 0.86f) {
+                            float angle = Mathf.Atan2(dy, dx - cx);
+                            if (Mathf.Sin(angle * 28) > -0.2f) {
+                                c = new Color(0.85f, 0.12f, 0.12f);
+                            }
+                        }
+                    }
+                    float alpha = Mathf.Clamp01((1 - r) * half * 0.5f); // smooth edge
+                    pixels[y * size + x] = new Color(c.r, c.g, c.b, alpha);
+                }
+            }
+            ballTexture.SetPixels32(pixels);
+            ballTexture.Apply(false, true);
+            return ballTexture;
+        }
+    }
+}

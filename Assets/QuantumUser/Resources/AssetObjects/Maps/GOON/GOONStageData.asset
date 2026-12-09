@@ -22,7 +22,7 @@ MonoBehaviour:
   TranslationKey: GOON
   GroupingTranslationKey: level.header.modes
   DiscordStageImage: 
-  SortOrder: 7
+  SortOrder: 9
   Icon: {fileID: 21300000, guid: c8510af529294be40a5f09eeddf3d764, type: 3}
   MainMenuPreviewPrefab: {fileID: 3733484828135373085, guid: ca3c3507779bf1548893acaa1c6e20b6,
     type: 3}
@@ -81,7 +81,7 @@ MonoBehaviour:
   SfxOverrides: []
   MainMusic:
   - Id:
-      Value: 327903093328006158
+      Value: 386992444490795070
   InvincibleMusic:
     Id:
       Value: 289056355789154037

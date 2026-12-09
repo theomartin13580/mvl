@@ -22,7 +22,7 @@ MonoBehaviour:
   TranslationKey: ice_arena
   GroupingTranslationKey: level.header.modes
   DiscordStageImage: 
-  SortOrder: 9
+  SortOrder: 11
   Icon: {fileID: 21300000, guid: 4a19e608bfb8d1f41966b099fe265f46, type: 3}
   MainMenuPreviewPrefab: {fileID: 0}
   OverrideAutomaticTilemapSettings: 0
@@ -80,7 +80,7 @@ MonoBehaviour:
   SfxOverrides: []
   MainMusic:
   - Id:
-      Value: 327903093328006158
+      Value: 386427822095829515
   InvincibleMusic:
     Id:
       Value: 289056355789154037
@@ -260,82 +260,22 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 3605087637600364579
+        Value: 2779073759792859074
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 3605087637600364579
+        Value: 2779073759792859074
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 3605087637600364579
+        Value: 2779073759792859074
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
+        Value: 2779073759792859074
     Rotation: 0
     Flags: 0
   - Tile:
@@ -350,7 +290,12 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 2779073759792859074
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 2779073759792859074
     Rotation: 0
     Flags: 0
   - Tile:
@@ -595,34 +540,24 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 3605087637600364579
+        Value: 2779073759792859074
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 3605087637600364579
+        Value: 2779073759792859074
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 3605087637600364579
+        Value: 2779073759792859074
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
+        Value: 2779073759792859074
+    Rotation: 65534
+    Flags: 1
   - Tile:
       Id:
         Value: 0
@@ -635,9 +570,14 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 3605087637600364579
+        Value: 2779073759792859074
     Rotation: 0
     Flags: 0
+  - Tile:
+      Id:
+        Value: 2779073759792859074
+    Rotation: 65534
+    Flags: 1
   - Tile:
       Id:
         Value: 3605087637600364579
@@ -880,34 +820,24 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 2779073759792859074
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 2779073759792859074
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 2779073759792859074
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
+        Value: 2779073759792859074
+    Rotation: 65534
+    Flags: 1
   - Tile:
       Id:
         Value: 0
@@ -920,277 +850,347 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
+        Value: 2779073759792859074
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 2779073759792859074
+    Rotation: 65534
+    Flags: 1
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 2779073759792859074
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 2779073759792859074
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 2779073759792859074
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 2779073759792859074
+    Rotation: 65534
+    Flags: 1
+  - Tile:
+      Id:
         Value: 0
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
         Value: 0
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 2779073759792859074
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 2779073759792859074
+    Rotation: 65534
+    Flags: 1
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
     Rotation: 0
     Flags: 0
   - Tile:
@@ -1365,7 +1365,17 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 4506601897273585493
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
     Rotation: 0
     Flags: 0
   - Tile:
@@ -1380,47 +1390,12 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 368095887389694114
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 104829541857738063
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 2675962764896074459
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 1678558205720445424
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 1036042618266669417
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
+        Value: 629835961680698606
     Rotation: 0
     Flags: 0
   - Tile:
@@ -1445,29 +1420,19 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 3605087637600364579
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 3605087637600364579
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 0
-    Rotation: 0
-    Flags: 0
+        Value: 4506601897273585493
+    Rotation: 65534
+    Flags: 1
   - Tile:
       Id:
         Value: 0
@@ -1676,6 +1641,41 @@ MonoBehaviour:
   - Tile:
       Id:
         Value: 0
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 0
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 0
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 0
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 0
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 0
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 4001813510914008913
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 4562915732705675420
     Rotation: 0
     Flags: 0
   - Tile:
@@ -1965,27 +1965,27 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 2779073759792859074
+        Value: 0
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 2779073759792859074
+        Value: 0
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 2779073759792859074
+        Value: 0
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 2779073759792859074
+        Value: 0
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 2779073759792859074
+        Value: 0
     Rotation: 0
     Flags: 0
   - Tile:
@@ -2175,7 +2175,7 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 3605087637600364579
+        Value: 0
     Rotation: 0
     Flags: 0
   - Tile:
@@ -2185,17 +2185,7 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 3605087637600364579
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
         Value: 0
-    Rotation: 0
-    Flags: 0
-  - Tile:
-      Id:
-        Value: 3605087637600364579
     Rotation: 0
     Flags: 0
   - Tile:
@@ -2245,29 +2235,19 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 2779073759792859074
+        Value: 0
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 2779073759792859074
+        Value: 0
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 2779073759792859074
-    Rotation: 65534
-    Flags: 1
-  - Tile:
-      Id:
-        Value: 2779073759792859074
+        Value: 0
     Rotation: 0
     Flags: 0
-  - Tile:
-      Id:
-        Value: 2779073759792859074
-    Rotation: 65534
-    Flags: 1
   - Tile:
       Id:
         Value: 0
@@ -2345,12 +2325,22 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 3605087637600364579
+        Value: 0
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 3605087637600364579
+        Value: 0
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 0
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 0
     Rotation: 0
     Flags: 0
   - Tile:
@@ -2370,7 +2360,12 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 0
+        Value: 3605087637600364579
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 3605087637600364579
     Rotation: 0
     Flags: 0
   - Tile:
@@ -2525,29 +2520,34 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 3865517942584733210
+        Value: 0
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 204720044267427245
+        Value: 0
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 2779073759792859074
+        Value: 0
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 2779073759792859074
+        Value: 0
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 2779073759792859074
-    Rotation: 65534
-    Flags: 1
+        Value: 0
+    Rotation: 0
+    Flags: 0
+  - Tile:
+      Id:
+        Value: 0
+    Rotation: 0
+    Flags: 0
   - Tile:
       Id:
         Value: 0
@@ -2820,12 +2820,12 @@ MonoBehaviour:
     Flags: 0
   - Tile:
       Id:
-        Value: 3865517942584733210
+        Value: 0
     Rotation: 0
     Flags: 0
   - Tile:
       Id:
-        Value: 204720044267427245
+        Value: 0
     Rotation: 0
     Flags: 0
   - Tile:

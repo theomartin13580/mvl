@@ -1137,6 +1137,29 @@ namespace Quantum.Prototypes {
     }
   }
   [System.SerializableAttribute()]
+  [Quantum.Prototypes.Prototype(typeof(Quantum.TripleTBall))]
+  public unsafe class TripleTBallPrototype : ComponentPrototype<Quantum.TripleTBall> {
+    public FPVector2 Velocity;
+    public MapEntityId Owner;
+    public FP Speed;
+    public Byte Rally;
+    public UInt16 LiveFrames;
+    public UInt16 StuckFrames;
+    public override Boolean AddToEntity(FrameBase f, EntityRef entity, in PrototypeMaterializationContext context) {
+        Quantum.TripleTBall component = default;
+        Materialize((Frame)f, ref component, in context);
+        return f.Set(entity, component) == SetResult.ComponentAdded;
+    }
+    public void Materialize(Frame frame, ref Quantum.TripleTBall result, in PrototypeMaterializationContext context = default) {
+        result.Velocity = this.Velocity;
+        PrototypeValidator.FindMapEntity(this.Owner, in context, out result.Owner);
+        result.Speed = this.Speed;
+        result.Rally = this.Rally;
+        result.LiveFrames = this.LiveFrames;
+        result.StuckFrames = this.StuckFrames;
+    }
+  }
+  [System.SerializableAttribute()]
   [Quantum.Prototypes.Prototype(typeof(Quantum.WrappingObject))]
   public unsafe partial class WrappingObjectPrototype : ComponentPrototype<Quantum.WrappingObject> {
     [HideInInspector()]

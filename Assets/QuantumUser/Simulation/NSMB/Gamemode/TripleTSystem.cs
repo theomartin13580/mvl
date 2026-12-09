@@ -52,6 +52,8 @@ namespace Quantum {
                 // Smash Bros: respawn / getup invincibility is respected, but combos in the air are allowed.
                 settings.IgnoreInvincibility = false;
                 settings.Smash = smash;
+                // Teams: follow the room's "Team attack" rule (None = no hits, KnockbackOnly = push without %, Full)
+                settings.UseTeamAttackRule = true;
             }
 
             if (smash != null) {
@@ -63,9 +65,253 @@ namespace Quantum {
                 if (smash != null) {
                     UpdateSmash(f, smash, entity, mario);
                     // No swing while shielding or stunned by a broken shield
-                    canSwing = !mario->IsShielding && mario->ShieldBreakFrames == 0;
+                    canSwing = !mario->IsShielding && mario->ShieldBreakFrames == 0 && mario->SmashLedgeSide == 0
+                        && mario->SmashHitlagFrames == 0 && mario->SmashDodgeFrames == 0;
                 }
                 UpdateBat(f, settings, entity, mario, canSwing);
+            }
+
+            if (gamemode.Baseball) {
+                UpdateBaseballs(f, gamemode, settings);
+            }
+        }
+
+        // ---------------- Baseball (ping-pong with the bat) ----------------
+
+        /// <summary>
+        /// One ball on the stage: spawns above the stage, falls and bounces while neutral. When batted it flies
+        /// straight, bouncing off walls, faster with each hit back, and launches the first opponent it touches.
+        /// </summary>
+        private static void UpdateBaseballs(Frame f, TripleTGamemode gamemode, in BatSettings settings) {
+            var stage = f.FindAsset<VersusStageData>(f.Map.UserAsset);
+
+            int balls = 0;
+            EntityRef lost = EntityRef.None;
+            foreach ((var ballEntity, var ball) in f.Unsafe.GetComponentBlockIterator<TripleTBall>()) {
+                balls++;
+                if (!MoveBall(f, gamemode, stage, ballEntity, ball)) {
+                    lost = ballEntity; // destroyed after the loop
+                    continue;
+                }
+                BallPlayerContacts(f, gamemode, settings, ballEntity, ball);
+            }
+            if (f.Exists(lost)) {
+                // Lost (out of the stage or stuck in a wall): a new one comes later
+                f.Destroy(lost);
+                f.Global->TripleTBallTimer = FPMath.RoundToInt(gamemode.BallRespawnSeconds * f.UpdateRate);
+                balls--;
+            }
+
+            if (balls == 0 && --f.Global->TripleTBallTimer <= 0) {
+                if (TryFindSkyItemSpot(f, stage, out FPVector2 spot)) {
+                    EntityRef newBall = f.Create();
+                    f.Add(newBall, Transform2D.Create(spot));
+                    f.Add(newBall, new TripleTBall());
+                } else {
+                    f.Global->TripleTBallTimer = f.UpdateRate; // no safe spot: try again in a second
+                }
+            }
+        }
+
+        /// <summary>Moves a ball one frame (X then Y, bouncing on tiles). False = the ball is lost.</summary>
+        private static bool MoveBall(Frame f, TripleTGamemode gamemode, VersusStageData stage, EntityRef entity, TripleTBall* ball) {
+            var transform = f.Unsafe.GetPointer<Transform2D>(entity);
+            FP radius = gamemode.BallRadius;
+            bool live = f.Exists(ball->Owner);
+
+            if (live) {
+                if (++ball->LiveFrames > FPMath.RoundToInt(gamemode.BallLiveSeconds * f.UpdateRate)) {
+                    // Nobody hit: back to a harmless falling ball
+                    ball->Owner = EntityRef.None;
+                    ball->Rally = 0;
+                    ball->Velocity *= FP._0_50;
+                    live = false;
+                }
+            } else {
+                ball->Velocity.Y = FPMath.Max(ball->Velocity.Y - gamemode.BallGravity * f.DeltaTime, -10);
+            }
+
+            // Inside a wall / the ground for a while: lost
+            Shape2D shape = Shape2D.CreateBox(new FPVector2(radius / 2, radius / 2));
+            if (PhysicsObjectSystem.BoxInGround(f, transform->Position, shape, false, stage, entity)) {
+                if (++ball->StuckFrames > 30) {
+                    return false;
+                }
+            } else {
+                ball->StuckFrames = 0;
+            }
+
+            FPVector2 pos = transform->Position;
+            bool bounced = false;
+            FP impact = 0;
+
+            // Horizontal
+            if (ball->Velocity.X != 0) {
+                int dir = ball->Velocity.X > 0 ? 1 : -1;
+                FP move = FPMath.Abs(ball->Velocity.X) * f.DeltaTime;
+                if (PhysicsObjectSystem.Raycast(f, stage, pos, new FPVector2(dir, 0), move + radius, out PhysicsContact wall)) {
+                    impact = FPMath.Max(impact, FPMath.Abs(ball->Velocity.X));
+                    pos.X = wall.Position.X - dir * radius;
+                    ball->Velocity.X = -ball->Velocity.X * (live ? 1 : gamemode.BallBounce);
+                    bounced = true;
+                } else {
+                    pos.X += ball->Velocity.X * f.DeltaTime;
+                }
+            }
+
+            // Vertical
+            if (ball->Velocity.Y != 0) {
+                int dir = ball->Velocity.Y > 0 ? 1 : -1;
+                FP move = FPMath.Abs(ball->Velocity.Y) * f.DeltaTime;
+                if (PhysicsObjectSystem.Raycast(f, stage, pos, new FPVector2(0, dir), move + radius, out PhysicsContact floor)) {
+                    impact = FPMath.Max(impact, FPMath.Abs(ball->Velocity.Y));
+                    pos.Y = floor.Position.Y - dir * radius;
+                    if (live) {
+                        ball->Velocity.Y = -ball->Velocity.Y;
+                    } else {
+                        ball->Velocity.Y = -ball->Velocity.Y * gamemode.BallBounce;
+                        if (dir < 0 && ball->Velocity.Y < FP._1_50) {
+                            ball->Velocity.Y = 0; // resting on the ground
+                            ball->Velocity.X *= FP._1 - FP._0_05;
+                        }
+                    }
+                    bounced = true;
+                } else {
+                    pos.Y += ball->Velocity.Y * f.DeltaTime;
+                }
+            }
+
+            if (bounced && impact > 2) {
+                f.Events.TripleTBallBounced(entity, pos);
+            }
+
+            // Out of the stage: lost
+            if (stage.IsWrappingLevel) {
+                pos = QuantumUtils.WrapWorld(stage, pos, out _);
+            } else if (pos.X < stage.StageWorldMin.X - 2 || pos.X > stage.StageWorldMax.X + 2) {
+                return false;
+            }
+            FP top = FPMath.Max(stage.StageWorldMax.Y, stage.CameraMaxPosition.Y) + 8;
+            if (pos.Y < stage.StageWorldMin.Y - 2 || pos.Y > top) {
+                return false;
+            }
+
+            transform->Position = pos;
+            return true;
+        }
+
+        /// <summary>
+        /// A live ball launches the first opponent it touches (away from where it came from), then bounces off them
+        /// and becomes neutral. A neutral ball is just pushed by players walking into it.
+        /// </summary>
+        private static void BallPlayerContacts(Frame f, TripleTGamemode gamemode, in BatSettings settings, EntityRef ballEntity, TripleTBall* ball) {
+            FPVector2 ballPos = f.Unsafe.GetPointer<Transform2D>(ballEntity)->Position;
+            FP radius = gamemode.BallRadius;
+            bool live = f.Unsafe.TryGetPointer(ball->Owner, out MarioPlayer* owner);
+            bool teams = f.Global->Rules.TeamsEnabled;
+
+            foreach ((var entity, var mario) in f.Unsafe.GetComponentBlockIterator<MarioPlayer>()) {
+                if (mario->IsDead || mario->IsRespawning || f.Exists(mario->CurrentPipe)) {
+                    continue;
+                }
+                var transform = f.Unsafe.GetPointer<Transform2D>(entity);
+                var shape = f.Unsafe.GetPointer<PhysicsCollider2D>(entity)->Shape;
+                QuantumUtils.UnwrapWorldLocations(f, ballPos, transform->Position + shape.Centroid, out FPVector2 b, out FPVector2 p);
+                FPVector2 diff = p - b;
+                if (FPMath.Abs(diff.X) > shape.Box.Extents.X + radius || FPMath.Abs(diff.Y) > shape.Box.Extents.Y + radius) {
+                    continue;
+                }
+                var physics = f.Unsafe.GetPointer<PhysicsObject>(entity);
+
+                if (!live) {
+                    // Neutral: a little kick when walking / running into it
+                    if (FPMath.Abs(physics->Velocity.X) > FP._0_50) {
+                        ball->Velocity = new FPVector2(physics->Velocity.X * FP._1_25, FPMath.Max(ball->Velocity.Y, 3));
+                    }
+                    continue;
+                }
+                if (entity == ball->Owner || (teams && mario->GetTeam(f) == owner->GetTeam(f))) {
+                    continue;
+                }
+
+                // Smash Bros shield: the ball bounces off
+                if (settings.Smash != null && mario->IsShielding) {
+                    ball->Velocity = new FPVector2(-ball->Velocity.X, FPMath.Abs(ball->Velocity.Y) + 2) * FP._0_50;
+                    ball->Owner = EntityRef.None;
+                    ball->Rally = 0;
+                    f.Events.PlayBumpSound(entity);
+                    return;
+                }
+
+                bool fromRight = ball->Velocity.X != 0 ? ball->Velocity.X < 0 : diff.X < 0;
+                if (!mario->DoKnockback(f, entity, fromRight, 0, KnockbackStrength.Groundpound, ball->Owner,
+                        bypassDamageInvincibility: settings.IgnoreInvincibility, ignoreInvincibleStates: settings.IgnoreInvincibility,
+                        ignoreKnockbackImmunity: true)) {
+                    continue; // protected (respawn, dodge, parry...): the ball goes through
+                }
+
+                // Launch: stronger the faster the ball was going
+                FP range = gamemode.BallMaxSpeed - gamemode.BallBaseSpeed;
+                FP t = range > 0 ? FPMath.Clamp01((ball->Speed - gamemode.BallBaseSpeed) / range) : 0;
+                FP launch = gamemode.BallLaunchMin + (gamemode.BallLaunchMax - gamemode.BallLaunchMin) * t;
+                if (settings.Smash != null) {
+                    settings.Smash.AddDamage(f, mario, gamemode.BallSmashDamagePercent * (1 + t), ball->Owner);
+                    launch *= settings.Smash.LaunchMultiplier(mario->SmashDamage, settings.Smash.KnockbackGrowth);
+                }
+                int direction = fromRight ? -1 : 1;
+                if (settings.LaunchSpeedX != 0 || settings.LaunchSpeedY != 0) {
+                    physics->Velocity = new FPVector2(settings.LaunchSpeedX * direction * launch, settings.LaunchSpeedY * launch);
+                }
+                if (settings.Smash != null) {
+                    settings.Smash.StartHitlag(f, entity, mario, ball->Owner, launch);
+                }
+                f.Events.TripleTBallHitPlayer(ballEntity, entity, ballPos, ball->Rally);
+
+                // The ball bounces off the player, harmless again
+                ball->Velocity = new FPVector2(-direction * 2, 4);
+                ball->Owner = EntityRef.None;
+                ball->Rally = 0;
+                ball->Speed = 0;
+                return;
+            }
+        }
+
+        /// <summary>
+        /// The bat hits the ball: it flies the way the batter faces (up / down held = aimed up / down), faster than
+        /// the last hit.
+        /// </summary>
+        private static void DoBallHits(Frame f, EntityRef entity, MarioPlayer* mario, BatSwinger* bat, FPVector2 boxCenter, FP halfRange, FP halfHeight) {
+            TripleTGamemode gamemode = null;
+            foreach ((var ballEntity, var ball) in f.Unsafe.GetComponentBlockIterator<TripleTBall>()) {
+                if (AlreadyHit(bat, ballEntity)) {
+                    continue;
+                }
+                if (gamemode == null && (!f.TryFindAsset(f.Global->Rules.Gamemode, out GamemodeAsset asset) || (gamemode = asset as TripleTGamemode) == null)) {
+                    return;
+                }
+                FPVector2 ballPos = f.Unsafe.GetPointer<Transform2D>(ballEntity)->Position;
+                QuantumUtils.UnwrapWorldLocations(f, boxCenter, ballPos, out FPVector2 box, out FPVector2 target);
+                FPVector2 diff = target - box;
+                FP reach = gamemode.BallRadius + FP._0_25; // a bit generous: easier to hit back
+                if (FPMath.Abs(diff.X) > halfRange + reach || FPMath.Abs(diff.Y) > halfHeight + reach) {
+                    continue;
+                }
+                if (bat->HitCount < bat->Hits.Length) {
+                    bat->Hits[bat->HitCount++] = ballEntity;
+                }
+
+                bool rally = f.Exists(ball->Owner) && ball->Speed > 0;
+                ball->Speed = rally ? FPMath.Min(ball->Speed + gamemode.BallSpeedPerHit, gamemode.BallMaxSpeed) : gamemode.BallBaseSpeed;
+                ball->Rally = (byte) System.Math.Min(ball->Rally + 1, 255);
+                ball->Owner = entity;
+                ball->LiveFrames = 0;
+
+                // Aim: slightly up by default, up / down when held
+                Input input = mario->PlayerRef.IsValid ? *f.GetPlayerInput(mario->PlayerRef) : default;
+                FPVector2 aim = input.Up.IsDown ? new FPVector2(1, 1) : input.Down.IsDown ? new FPVector2(1, -FP._0_75) : new FPVector2(1, FP._0_20);
+                aim = aim.Normalized;
+                ball->Velocity = new FPVector2(aim.X * (mario->FacingRight ? 1 : -1), aim.Y) * ball->Speed;
+                f.Events.TripleTBallBatted(ballEntity, entity, ballPos, ball->Rally);
             }
         }
 
@@ -143,8 +389,12 @@ namespace Quantum {
                     FP bottom = liquidTransform->Position.Y;
                     FP top = liquid->GetSurfaceHeight(liquidTransform) + FP._0_10;
                     FP centerX = liquidTransform->Position.X;
-                    // ...or its physics box, if it has one (whichever is bigger)
-                    if (f.Unsafe.TryGetPointer(liquidEntity, out PhysicsCollider2D* liquidCollider) && liquidCollider->Shape.Box.Extents.X > 0) {
+                    // ...or its physics box, if it is a simple box (compound shapes are skipped: their Box
+                    // fields don't hold the real size, which made every spot look dangerous on lava maps)
+                    if (f.Unsafe.TryGetPointer(liquidEntity, out PhysicsCollider2D* liquidCollider)
+                        && liquidCollider->Shape.Type == Shape2DType.Box
+                        && liquidCollider->Shape.Box.Extents.X > 0
+                        && liquidCollider->Shape.Box.Extents.X <= halfWidth + 2) {
                         FPVector2 center = liquidTransform->Position + liquidCollider->Shape.Centroid;
                         FPVector2 extents = liquidCollider->Shape.Box.Extents;
                         if (FPMath.Abs(x - center.X) <= extents.X + FP._0_50
@@ -172,8 +422,18 @@ namespace Quantum {
         /// </summary>
         private static void UpdateSmash(Frame f, SmashBrosGamemode smash, EntityRef entity, MarioPlayer* mario) {
             if (mario->IsDead || mario->IsRespawning) {
-                // New life: back to 0%, full shield
-                smash.ResetPlayer(mario);
+                if (!mario->SmashWasRespawning && mario->IsDead) {
+                    // Died another way than a blast zone (lava, poison... on looping maps there are no side blast
+                    // zones): same KO effect where they died, KO credit
+                    smash.HandleKO(f, entity, mario, f.Unsafe.GetPointer<Transform2D>(entity)->Position, 4);
+                    if (SmashBrosGamemode.IsTimeMode(f)) {
+                        GameLogicSystem.CheckForGameEnd(f); // sudden death: this KO may decide the game
+                    }
+                }
+                // New life: back to 0% (300% in sudden death), full shield
+                smash.ResetPlayer(f, mario);
+                mario->SmashWasRespawning = true;
+                mario->SmashSpawnProtectFrames = 0;
                 return;
             }
 
@@ -183,13 +443,53 @@ namespace Quantum {
             FPVector2 pos = transform->Position;
 
             // Blast zones: launched (or fell) too far = lose a life
-            bool outSide = !stage.IsWrappingLevel
-                && (pos.X < stage.StageWorldMin.X - smash.BlastZoneSide || pos.X > stage.StageWorldMax.X + smash.BlastZoneSide);
+            bool outLeft = !stage.IsWrappingLevel && pos.X < stage.StageWorldMin.X - smash.BlastZoneSide;
+            bool outRight = !stage.IsWrappingLevel && pos.X > stage.StageWorldMax.X + smash.BlastZoneSide;
             bool outTop = !stage.IsVerticalWrappingLevel && pos.Y > stage.StageWorldMax.Y + smash.BlastZoneTop;
             bool outBottom = !stage.IsVerticalWrappingLevel && pos.Y < stage.StageWorldMin.Y - smash.BlastZoneBottom;
-            if (outSide || outTop || outBottom) {
+            if (outLeft || outRight || outTop || outBottom) {
                 f.Events.MorePowerupUsed(entity, PowerupState.BobombPower, pos); // KO "boom"
+                // KO effect + credit first (Death() may end the game right away)
+                smash.HandleKO(f, entity, mario, pos, (byte) (outLeft ? 0 : outRight ? 1 : outTop ? 2 : 3));
                 mario->Death(f, entity, false, true, entity);
+                return;
+            }
+
+            // Respawn protection (2 s): nothing can hit the player, who blinks. Attacking ends it.
+            if (mario->SmashWasRespawning) {
+                mario->SmashWasRespawning = false;
+                mario->SmashSpawnProtectFrames = (ushort) System.Math.Clamp(smash.RespawnProtectionFrames, 0, ushort.MaxValue);
+            }
+            if (mario->SmashSpawnProtectFrames > 0) {
+                bool attacking = f.Unsafe.TryGetPointer(entity, out BatSwinger* swinger) && (swinger->SwingFrames > 0 || swinger->Charging);
+                if (attacking) {
+                    mario->SmashSpawnProtectFrames = 0;
+                    mario->DamageInvincibilityFrames = 0;
+                } else {
+                    mario->SmashSpawnProtectFrames--;
+                    // Keeps the normal invincibility blinking going
+                    mario->DamageInvincibilityFrames = (byte) System.Math.Max(mario->DamageInvincibilityFrames, System.Math.Min((int) mario->SmashSpawnProtectFrames, 255));
+                }
+            }
+
+            // Hit pause: frozen in place, then launched with the stored velocity
+            if (mario->SmashHitlagFrames > 0) {
+                mario->SmashHitlagFrames--;
+                physics->Velocity = mario->SmashHitlagFrames == 0 ? mario->SmashHitlagVelocity : FPVector2.Zero;
+                if (mario->SmashHitlagFrames > 0) {
+                    return;
+                }
+            }
+
+            // Air dodge / roll in progress: intangible, fixed movement, no other action
+            if (mario->SmashDodgeCooldown > 0) {
+                mario->SmashDodgeCooldown--;
+            }
+            if (mario->SmashTapFrames > 0) {
+                mario->SmashTapFrames--;
+            }
+            if (mario->SmashDodgeFrames > 0) {
+                UpdateDodge(f, smash, mario, physics);
                 return;
             }
 
@@ -197,9 +497,10 @@ namespace Quantum {
             // (no slow "get up" and no long invincibility like in the normal game, so combos are possible).
             if (mario->IsInKnockback && !physics->IsUnderwater) {
                 int hitstun = smash.HitstunBaseFrames + FPMath.RoundToInt(mario->SmashDamage * smash.HitstunFramesPer100Percent / 100);
-                if (mario->KnockbackGetupFrames > 0 || f.Number - mario->KnockbackTick >= System.Math.Min(hitstun, smash.MaxHitstunFrames)) {
+                if (mario->KnockbackGetupFrames > 0 || f.Number - mario->KnockbackTick >= System.Math.Min(hitstun, smash.MaxHitstunFrames) + mario->SmashHitlagTotal) {
                     mario->ResetKnockback(f, entity);
                     mario->DamageInvincibilityFrames = 0;
+                    mario->SmashHitlagTotal = 0;
                 }
             }
 
@@ -214,9 +515,37 @@ namespace Quantum {
                     mario->ShieldHealth = FPMath.Min(smash.ShieldHealthAfterBreak, smash.ShieldMaxHealth);
                 }
             } else {
+                bool wasShielding = mario->IsShielding;
                 mario->IsShielding = smash.IsShieldEnabled(f) && mario->IsCrouching && physics->IsTouchingGround && !physics->IsUnderwater
                     && !mario->IsInKnockback && !f.Exists(mario->HeldEntity) && mario->ShieldHealth > 0
                     && mario->CurrentPowerupState != PowerupState.MegaMushroom;
+
+                // Parry windows: first frames of the shield, and a few frames after lowering it
+                if (mario->IsShielding) {
+                    if (!wasShielding) {
+                        mario->SmashShieldFrames = 0;
+                    } else if (mario->SmashShieldFrames < byte.MaxValue) {
+                        mario->SmashShieldFrames++;
+                    }
+                    mario->SmashShieldReleaseFrames = 0;
+                } else if (wasShielding && mario->SmashShieldFrames != byte.MaxValue) {
+                    mario->SmashShieldReleaseFrames = smash.ParryReleaseFrames;
+                } else if (mario->SmashShieldReleaseFrames > 0) {
+                    mario->SmashShieldReleaseFrames--;
+                }
+
+                // Roll: shield + left / right
+                if (mario->IsShielding && wasShielding && smash.Roll && mario->SmashDodgeCooldown == 0 && mario->PlayerRef.IsValid) {
+                    Input rollInput = *f.GetPlayerInput(mario->PlayerRef);
+                    int rollDir = rollInput.Right.WasPressed && !rollInput.Left.IsDown ? 1 : rollInput.Left.WasPressed && !rollInput.Right.IsDown ? -1 : 0;
+                    if (rollDir != 0) {
+                        mario->IsShielding = false;
+                        mario->SmashShieldReleaseFrames = 0;
+                        StartDodge(f, smash, entity, mario, physics, true, rollDir);
+                        return;
+                    }
+                }
+
                 if (mario->IsShielding) {
                     mario->ShieldHealth -= smash.ShieldDrainPerSecond * f.DeltaTime;
                     if (mario->ShieldHealth <= 0) {
@@ -227,10 +556,43 @@ namespace Quantum {
                 }
             }
 
-            // Double jump
+            // Ledge grab (hanging on the edge of a block): handled first, it uses the jump button
+            if (mario->SmashLedgeCooldown > 0) {
+                mario->SmashLedgeCooldown--;
+            }
+            if (mario->SmashLedgeSide != 0) {
+                UpdateLedgeHang(f, smash, entity, mario, transform, physics);
+                return;
+            }
+
+            // Air dodge: double tap left / right in the air
+            if (physics->IsTouchingGround || mario->IsWallsliding || physics->IsUnderwater) {
+                mario->UsedAirDodge = false;
+                mario->SmashTapFrames = 0;
+            } else if (smash.AirDodge && mario->PlayerRef.IsValid) {
+                Input tapInput = *f.GetPlayerInput(mario->PlayerRef);
+                int tapDir = tapInput.Right.WasPressed ? 1 : tapInput.Left.WasPressed ? -1 : 0;
+                if (tapDir != 0) {
+                    if (mario->SmashTapFrames > 0 && mario->SmashTapDirection == tapDir && !mario->UsedAirDodge && mario->SmashDodgeCooldown == 0
+                        && !mario->IsInKnockback && mario->ShieldBreakFrames == 0 && !mario->IsGroundpounding && !mario->IsDrilling
+                        && !f.Exists(mario->CurrentPipe) && !f.Exists(mario->HeldEntity) && mario->CurrentPowerupState != PowerupState.MegaMushroom
+                        && !f.Unsafe.GetPointer<Freezable>(entity)->IsFrozen(f)) {
+                        mario->UsedAirDodge = true;
+                        mario->SmashTapFrames = 0;
+                        StartDodge(f, smash, entity, mario, physics, false, tapDir);
+                        return;
+                    }
+                    mario->SmashTapDirection = (sbyte) tapDir;
+                    mario->SmashTapFrames = smash.DoubleTapFrames;
+                }
+            }
+
+            // Double jump, then recovery jump
             if (physics->IsTouchingGround || mario->IsWallsliding || physics->IsUnderwater) {
                 mario->UsedAirJump = false;
-            } else if (smash.IsDoubleJumpEnabled(f) && !mario->UsedAirJump && mario->PlayerRef.IsValid && mario->ShieldBreakFrames == 0) {
+                mario->UsedRecoveryJump = false;
+            } else if (smash.IsDoubleJumpEnabled(f) && mario->PlayerRef.IsValid && mario->ShieldBreakFrames == 0
+                && (!mario->UsedAirJump || (smash.RecoveryJump && !mario->UsedRecoveryJump))) {
                 Input input = *f.GetPlayerInput(mario->PlayerRef);
                 // The normal jump code (MarioPlayerSystem, earlier this frame) leaves JumpBufferFrames > 0 when the
                 // press couldn't make a normal jump (in the air, no coyote time).
@@ -240,14 +602,214 @@ namespace Quantum {
                     && mario->MegaMushroomStartFrames == 0 && !f.Unsafe.GetPointer<Freezable>(entity)->IsFrozen(f)) {
 
                     var physicsInfo = f.FindAsset(mario->PhysicsAsset);
-                    physics->Velocity.Y = physicsInfo.JumpVelocity * smash.DoubleJumpVelocityMultiplier;
-                    mario->UsedAirJump = true;
                     mario->JumpBufferFrames = 0;
-                    mario->JumpState = JumpState.DoubleJump;
                     mario->IsSpinnerFlying = false;
-                    f.Events.MarioPlayerJumped(entity, mario->CurrentPowerupState, JumpState.DoubleJump, false, false);
+                    if (!mario->UsedAirJump) {
+                        physics->Velocity.Y = physicsInfo.JumpVelocity * smash.DoubleJumpVelocityMultiplier;
+                        mario->UsedAirJump = true;
+                        mario->JumpState = JumpState.DoubleJump;
+                        f.Events.MarioPlayerJumped(entity, mario->CurrentPowerupState, JumpState.DoubleJump, false, false);
+                    } else {
+                        // Recovery jump: a big jump up (flip), a little toward the held direction
+                        int dir = input.Right.IsDown == input.Left.IsDown ? 0 : input.Right.IsDown ? 1 : -1;
+                        physics->Velocity.Y = physicsInfo.JumpVelocity * smash.RecoveryJumpVelocityMultiplier;
+                        if (dir != 0) {
+                            physics->Velocity.X = smash.RecoveryJumpSpeedX * dir;
+                            mario->FacingRight = dir > 0;
+                        }
+                        mario->UsedRecoveryJump = true;
+                        mario->JumpState = JumpState.TripleJump;
+                        f.Events.MarioPlayerJumped(entity, mario->CurrentPowerupState, JumpState.TripleJump, false, false);
+                        f.Events.SmashRecoveryJump(entity);
+                    }
                 }
             }
+
+            // Grab a ledge while falling next to one
+            if (smash.LedgeGrab) {
+                TryGrabLedge(f, smash, stage, entity, mario, transform, physics);
+            }
+        }
+
+        /// <summary>
+        /// Smash Bros ledge grab: falling (or slowly rising) in the air next to the top corner of a block grabs it.
+        /// The player hangs there (hands at the top of the block).
+        /// </summary>
+        private static void TryGrabLedge(Frame f, SmashBrosGamemode smash, VersusStageData stage, EntityRef entity, MarioPlayer* mario,
+            Transform2D* transform, PhysicsObject* physics) {
+
+            if (mario->SmashLedgeCooldown > 0 || physics->IsTouchingGround || physics->IsUnderwater || physics->Velocity.Y > 1
+                || mario->IsInKnockback || mario->IsGroundpounding || mario->IsDrilling || mario->IsPropellerFlying
+                || mario->ShieldBreakFrames > 0 || f.Exists(mario->CurrentPipe) || f.Exists(mario->HeldEntity)
+                || mario->CurrentPowerupState == PowerupState.MegaMushroom || mario->MegaMushroomStartFrames > 0
+                || !mario->PlayerRef.IsValid || f.Unsafe.GetPointer<Freezable>(entity)->IsFrozen(f)) {
+                return;
+            }
+
+            Input input = *f.GetPlayerInput(mario->PlayerRef);
+            if (input.Down.IsDown) {
+                return; // holding down = let me fall
+            }
+
+            Shape2D shape = f.Unsafe.GetPointer<PhysicsCollider2D>(entity)->Shape;
+            FPVector2 center = transform->Position + shape.Centroid;
+            FP halfWidth = shape.Box.Extents.X;
+            FP top = center.Y + shape.Box.Extents.Y;
+
+            // Facing side first, then the other one; never the side the player is holding away from
+            int facing = mario->FacingRight ? 1 : -1;
+            for (int i = 0; i < 2; i++) {
+                int side = i == 0 ? facing : -facing;
+                if ((side > 0 && input.Left.IsDown && !input.Right.IsDown) || (side < 0 && input.Right.IsDown && !input.Left.IsDown)) {
+                    continue;
+                }
+
+                // 1. A wall within arm's reach, at the middle of the body
+                if (!PhysicsObjectSystem.Raycast(f, stage, center, new FPVector2(side, 0), halfWidth + smash.LedgeReach, out PhysicsContact wall)) {
+                    continue;
+                }
+                FP wallX = wall.Position.X;
+
+                // 2. The top of that wall (from above, just inside it), near the hands
+                FPVector2 probe = new(wallX + side * FP._0_10, top + smash.LedgeReach + FP._0_25);
+                if (!PhysicsObjectSystem.Raycast(f, stage, probe, FPVector2.Down, smash.LedgeReach * 2 + FP._0_50, out PhysicsContact ledgeTop)
+                    || ledgeTop.Position.Y >= probe.Y - FP._0_05) {
+                    continue; // no top found, or the wall goes on higher up (not a ledge)
+                }
+                FP ledgeY = ledgeTop.Position.Y;
+                if (ledgeY <= center.Y || ledgeY > top + smash.LedgeReach) {
+                    continue;
+                }
+
+                // 3. Room to stand on top (so climbing works)
+                FPVector2 standPosition = new(wallX + side * (halfWidth + FP._0_05) - shape.Centroid.X, ledgeY + FP._0_01);
+                if (PhysicsObjectSystem.BoxInGround(f, standPosition, shape, false, stage, entity)) {
+                    continue;
+                }
+
+                // Hang: side against the wall, hands at the top
+                FP hangX = wallX - side * (halfWidth + FP._0_01) - shape.Centroid.X;
+                FP hangY = ledgeY - FP._0_05 - (shape.Centroid.Y + shape.Box.Extents.Y);
+                mario->SmashLedgeSide = (byte) (side > 0 ? 1 : 2);
+                mario->SmashLedgeFrames = 0;
+                mario->SmashLedgePosition = new FPVector2(hangX, hangY);
+                mario->FacingRight = side > 0;
+                mario->UsedAirJump = false;      // grabbing gives the jumps back
+                mario->UsedRecoveryJump = false;
+                mario->IsSpinnerFlying = false;
+                mario->JumpState = JumpState.None;
+                transform->Position = mario->SmashLedgePosition;
+                physics->Velocity = FPVector2.Zero;
+                mario->WallslideRight = side > 0; // "holding the wall" pose
+                mario->WallslideLeft = side < 0;
+                f.Events.SmashLedgeGrab(entity, false);
+                return;
+            }
+        }
+
+        /// <summary>
+        /// Hanging on a ledge: up / toward the ledge = climb onto the block, jump = jump up from the ledge,
+        /// down / away = let go (also after a while or when hit).
+        /// </summary>
+        private static void UpdateLedgeHang(Frame f, SmashBrosGamemode smash, EntityRef entity, MarioPlayer* mario,
+            Transform2D* transform, PhysicsObject* physics) {
+
+            int side = mario->SmashLedgeSide == 1 ? 1 : -1;
+            Input input = mario->PlayerRef.IsValid ? *f.GetPlayerInput(mario->PlayerRef) : default;
+            bool away = side > 0 ? input.Left.WasPressed : input.Right.WasPressed;
+
+            if (mario->IsInKnockback || mario->ShieldBreakFrames > 0 || f.Exists(mario->CurrentPipe) || physics->IsTouchingGround
+                || f.Unsafe.GetPointer<Freezable>(entity)->IsFrozen(f) || mario->CurrentPowerupState == PowerupState.MegaMushroom
+                || input.Down.WasPressed || away || ++mario->SmashLedgeFrames > smash.MaxLedgeHangFrames) {
+                // Let go
+                ReleaseLedge(smash, mario);
+                return;
+            }
+
+            // Short delay after grabbing, so the button that was held while falling doesn't climb right away
+            bool canAct = mario->SmashLedgeFrames > 4;
+            bool towardLedge = side > 0 ? input.Right.WasPressed : input.Left.WasPressed;
+            var physicsInfo = f.FindAsset(mario->PhysicsAsset);
+            Shape2D shape = f.Unsafe.GetPointer<PhysicsCollider2D>(entity)->Shape;
+
+            if (canAct && (input.Up.WasPressed || towardLedge)) {
+                // Climb: straight onto the block, with a little hop
+                FP ledgeY = mario->SmashLedgePosition.Y + shape.Centroid.Y + shape.Box.Extents.Y + FP._0_05;
+                FPVector2 stand = new(mario->SmashLedgePosition.X + side * (shape.Box.Extents.X * 2 + FP._0_10), ledgeY + FP._0_01);
+                if (!PhysicsObjectSystem.BoxInGround(f, stand, shape, false, f.FindAsset<VersusStageData>(f.Map.UserAsset), entity)) {
+                    transform->Teleport(f, stand);
+                    physics->Velocity = new FPVector2(side * FP._1_50, 2);
+                    ReleaseLedge(smash, mario);
+                    mario->FacingRight = side > 0;
+                    f.Events.SmashLedgeGrab(entity, true);
+                    return;
+                }
+                // No room: jump instead
+            }
+            if (canAct && (input.Jump.WasPressed || input.Up.WasPressed || towardLedge)) {
+                // Jump up from the ledge
+                physics->Velocity = new FPVector2(side * FP._1_50, physicsInfo.JumpVelocity * smash.LedgeJumpVelocityMultiplier);
+                ReleaseLedge(smash, mario);
+                mario->FacingRight = side > 0;
+                mario->JumpState = JumpState.SingleJump;
+                f.Events.MarioPlayerJumped(entity, mario->CurrentPowerupState, JumpState.SingleJump, false, false);
+                return;
+            }
+
+            // Keep hanging, "holding the wall" pose
+            transform->Position = mario->SmashLedgePosition;
+            physics->Velocity = FPVector2.Zero;
+            mario->FacingRight = side > 0;
+            mario->WalljumpFrames = 0;
+            mario->JumpBufferFrames = 0;
+            mario->WallslideRight = side > 0;
+            mario->WallslideLeft = side < 0;
+        }
+
+        /// <summary>
+        /// Starts an air dodge (dash sideways, gravity off) or a roll on the ground. Intangible during it
+        /// (MarioPlayer.DoKnockback and AddDamage ignore the player).
+        /// </summary>
+        private static void StartDodge(Frame f, SmashBrosGamemode smash, EntityRef entity, MarioPlayer* mario, PhysicsObject* physics, bool roll, int dir) {
+            byte frames = roll ? smash.RollFrames : smash.AirDodgeFrames;
+            if (frames == 0) {
+                return;
+            }
+            mario->SmashDodgeFrames = frames;
+            mario->SmashDodgeIsRoll = roll;
+            mario->SmashDodgeDirection = (sbyte) dir;
+            mario->IsSpinnerFlying = false;
+            if (f.Unsafe.TryGetPointer(entity, out BatSwinger* bat)) {
+                bat->Charging = false;
+                bat->ChargeFrames = 0;
+            }
+            physics->Velocity = new FPVector2(dir * (roll ? smash.RollSpeed : smash.AirDodgeSpeed), roll ? physics->Velocity.Y : 0);
+            f.Events.SmashDodge(entity, roll, (sbyte) dir);
+        }
+
+        private static void UpdateDodge(Frame f, SmashBrosGamemode smash, MarioPlayer* mario, PhysicsObject* physics) {
+            bool roll = mario->SmashDodgeIsRoll;
+            int total = roll ? smash.RollFrames : smash.AirDodgeFrames;
+            // Full speed for the first half, then slows down
+            FP t = total > 0 ? (FP) mario->SmashDodgeFrames / total : 0;
+            FP speed = (roll ? smash.RollSpeed : smash.AirDodgeSpeed) * FPMath.Clamp01(t * 2);
+            physics->Velocity.X = speed * mario->SmashDodgeDirection;
+            if (!roll) {
+                physics->Velocity.Y = 0; // floats during the air dodge
+            }
+            mario->IsShielding = false;
+
+            if (--mario->SmashDodgeFrames == 0) {
+                mario->SmashDodgeCooldown = smash.DodgeCooldownFrames;
+            }
+        }
+
+        private static void ReleaseLedge(SmashBrosGamemode smash, MarioPlayer* mario) {
+            mario->SmashLedgeSide = 0;
+            mario->SmashLedgeCooldown = (byte) System.Math.Clamp(smash.LedgeRegrabCooldownFrames, 0, 255);
+            mario->JumpBufferFrames = 0;
+            mario->WalljumpFrames = 0;
+            mario->WallslideLeft = mario->WallslideRight = false;
         }
 
         /// <summary>
@@ -349,6 +911,9 @@ namespace Quantum {
 
             if (bat->SwingFrames >= settings.HitStartFrame && bat->SwingFrames <= settings.HitEndFrame) {
                 DoHits(f, settings, entity, mario, bat);
+                if (bat->SwingFrames == 0) {
+                    return; // parried (Smash Bros): the swing was cancelled
+                }
             }
 
             if (++bat->SwingFrames > settings.SwingDurationFrames) {
@@ -378,12 +943,14 @@ namespace Quantum {
                 }
 
                 int starsToDrop = settings.StarsToDrop;
+                bool teammate = false;
                 if (settings.UseTeamAttackRule) {
                     if (!other->CheckTeamAttack(f, entity, out bool dropStars)) {
                         continue;
                     }
                     if (!dropStars) {
                         starsToDrop = 0;
+                        teammate = true; // "Team attack: knockback only": pushed, no %
                     }
                 } else if (teams && team.HasValue && other->GetTeam(f) == team) {
                     continue;
@@ -399,8 +966,17 @@ namespace Quantum {
                     continue;
                 }
 
+                if (settings.Smash != null && (other->SmashDodgeFrames > 0 || other->SmashSpawnProtectFrames > 0)) {
+                    continue; // intangible (dodging, just respawned): the swing goes through, can still hit later
+                }
+
                 if (bat->HitCount < bat->Hits.Length) {
                     bat->Hits[bat->HitCount++] = otherEntity;
+                }
+
+                // Smash Bros parry: perfect shield timing, the batter is frozen
+                if (settings.Smash != null && SmashBrosGamemode.TryParry(f, otherEntity, other, entity)) {
+                    break; // this swing is over
                 }
 
                 // Charged swing (Smash Bros): x1 to x1.8
@@ -427,7 +1003,9 @@ namespace Quantum {
                     // Smash Bros: the hit adds %, and the launch grows with the victim's %.
                     FP launch = FP._1;
                     if (settings.Smash != null) {
-                        settings.Smash.AddDamage(f, other, settings.Smash.BatDamagePercent * power);
+                        if (!teammate) {
+                            settings.Smash.AddDamage(f, other, settings.Smash.BatDamagePercent * power, entity);
+                        }
                         launch = settings.Smash.LaunchMultiplier(other->SmashDamage, settings.Smash.KnockbackGrowth) * power;
                     }
 
@@ -436,11 +1014,15 @@ namespace Quantum {
                             settings.LaunchSpeedX * direction * launch,
                             settings.LaunchSpeedY * launch);
                     }
+                    if (settings.Smash != null) {
+                        settings.Smash.StartHitlag(f, otherEntity, other, entity, launch);
+                    }
                     f.Events.PlayKnockbackEffect(otherEntity, entity, KnockbackStrength.Groundpound, target, true);
                 }
             }
 
             DoEnemyHits(f, entity, bat, boxCenter, halfRange, halfHeight);
+            DoBallHits(f, entity, mario, bat, boxCenter, halfRange, halfHeight);
         }
 
         /// <summary>
@@ -501,7 +1083,7 @@ namespace Quantum {
             keepDamage = false;
             // Smash Bros: other attacks (enemies, explosions...) add % instead
             if (SmashBrosGamemode.TryGet(f, out SmashBrosGamemode smash) && f.Unsafe.TryGetPointer(entity, out MarioPlayer* mario)
-                && mario->DamageInvincibilityFrames == 0) {
+                && mario->DamageInvincibilityFrames == 0 && mario->SmashDodgeFrames == 0) {
                 if (mario->IsShielding) {
                     // Blocked by the shield
                     mario->ShieldHealth -= smash.OtherDamagePercent * smash.ShieldHitDamageMultiplier;

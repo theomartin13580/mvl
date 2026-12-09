@@ -52,7 +52,7 @@ namespace Quantum {
   public unsafe partial class Frame {
     public unsafe partial struct FrameEvents {
       static partial void GetEventTypeCountCodeGen(ref Int32 eventCount) {
-        eventCount = 102;
+        eventCount = 112;
       }
       static partial void GetParentEventIDCodeGen(Int32 eventID, ref Int32 parentEventID) {
         switch (eventID) {
@@ -157,8 +157,18 @@ namespace Quantum {
           case EventPlayerUnbanned.ID: result = typeof(EventPlayerUnbanned); return;
           case EventPlayerTeamChangedByHost.ID: result = typeof(EventPlayerTeamChangedByHost); return;
           case EventPlayerTeamRandomized.ID: result = typeof(EventPlayerTeamRandomized); return;
+          case EventSmashHit.ID: result = typeof(EventSmashHit); return;
+          case EventSmashKO.ID: result = typeof(EventSmashKO); return;
+          case EventSmashRecoveryJump.ID: result = typeof(EventSmashRecoveryJump); return;
+          case EventSmashLedgeGrab.ID: result = typeof(EventSmashLedgeGrab); return;
+          case EventSmashDodge.ID: result = typeof(EventSmashDodge); return;
+          case EventSmashParry.ID: result = typeof(EventSmashParry); return;
+          case EventSmashSuddenDeath.ID: result = typeof(EventSmashSuddenDeath); return;
           case EventMarioPlayerCollectedStarCoin.ID: result = typeof(EventMarioPlayerCollectedStarCoin); return;
           case EventBatSwung.ID: result = typeof(EventBatSwung); return;
+          case EventTripleTBallBatted.ID: result = typeof(EventTripleTBallBatted); return;
+          case EventTripleTBallHitPlayer.ID: result = typeof(EventTripleTBallHitPlayer); return;
+          case EventTripleTBallBounced.ID: result = typeof(EventTripleTBallBounced); return;
           case EventTileChanged.ID: result = typeof(EventTileChanged); return;
           case EventTileBroken.ID: result = typeof(EventTileBroken); return;
           case EventTimerExpired.ID: result = typeof(EventTimerExpired); return;
@@ -860,6 +870,59 @@ namespace Quantum {
         _f.AddEvent(ev);
         return ev;
       }
+      public EventSmashHit SmashHit(EntityRef Victim, EntityRef Attacker, FPVector2 Position, FP Launch, Byte Hitlag, QBoolean Deadly) {
+        var ev = _f.Context.AcquireEvent<EventSmashHit>(EventSmashHit.ID);
+        ev.Victim = Victim;
+        ev.Attacker = Attacker;
+        ev.Position = Position;
+        ev.Launch = Launch;
+        ev.Hitlag = Hitlag;
+        ev.Deadly = Deadly;
+        _f.AddEvent(ev);
+        return ev;
+      }
+      public EventSmashKO SmashKO(EntityRef Entity, FPVector2 Position, Byte Side) {
+        var ev = _f.Context.AcquireEvent<EventSmashKO>(EventSmashKO.ID);
+        ev.Entity = Entity;
+        ev.Position = Position;
+        ev.Side = Side;
+        _f.AddEvent(ev);
+        return ev;
+      }
+      public EventSmashRecoveryJump SmashRecoveryJump(EntityRef Entity) {
+        var ev = _f.Context.AcquireEvent<EventSmashRecoveryJump>(EventSmashRecoveryJump.ID);
+        ev.Entity = Entity;
+        _f.AddEvent(ev);
+        return ev;
+      }
+      public EventSmashLedgeGrab SmashLedgeGrab(EntityRef Entity, QBoolean Climbed) {
+        var ev = _f.Context.AcquireEvent<EventSmashLedgeGrab>(EventSmashLedgeGrab.ID);
+        ev.Entity = Entity;
+        ev.Climbed = Climbed;
+        _f.AddEvent(ev);
+        return ev;
+      }
+      public EventSmashDodge SmashDodge(EntityRef Entity, QBoolean Roll, SByte Direction) {
+        var ev = _f.Context.AcquireEvent<EventSmashDodge>(EventSmashDodge.ID);
+        ev.Entity = Entity;
+        ev.Roll = Roll;
+        ev.Direction = Direction;
+        _f.AddEvent(ev);
+        return ev;
+      }
+      public EventSmashParry SmashParry(EntityRef Entity, EntityRef Attacker, FPVector2 Position) {
+        var ev = _f.Context.AcquireEvent<EventSmashParry>(EventSmashParry.ID);
+        ev.Entity = Entity;
+        ev.Attacker = Attacker;
+        ev.Position = Position;
+        _f.AddEvent(ev);
+        return ev;
+      }
+      public EventSmashSuddenDeath SmashSuddenDeath() {
+        var ev = _f.Context.AcquireEvent<EventSmashSuddenDeath>(EventSmashSuddenDeath.ID);
+        _f.AddEvent(ev);
+        return ev;
+      }
       public EventMarioPlayerCollectedStarCoin MarioPlayerCollectedStarCoin(EntityRef Entity, EntityRef StarCoinEntity) {
         if (_f.IsPredicted) return null;
         var ev = _f.Context.AcquireEvent<EventMarioPlayerCollectedStarCoin>(EventMarioPlayerCollectedStarCoin.ID);
@@ -873,6 +936,31 @@ namespace Quantum {
         ev.Entity = Entity;
         ev.FacingRight = FacingRight;
         ev.DurationFrames = DurationFrames;
+        _f.AddEvent(ev);
+        return ev;
+      }
+      public EventTripleTBallBatted TripleTBallBatted(EntityRef Ball, EntityRef Batter, FPVector2 Position, Byte Rally) {
+        var ev = _f.Context.AcquireEvent<EventTripleTBallBatted>(EventTripleTBallBatted.ID);
+        ev.Ball = Ball;
+        ev.Batter = Batter;
+        ev.Position = Position;
+        ev.Rally = Rally;
+        _f.AddEvent(ev);
+        return ev;
+      }
+      public EventTripleTBallHitPlayer TripleTBallHitPlayer(EntityRef Ball, EntityRef Victim, FPVector2 Position, Byte Rally) {
+        var ev = _f.Context.AcquireEvent<EventTripleTBallHitPlayer>(EventTripleTBallHitPlayer.ID);
+        ev.Ball = Ball;
+        ev.Victim = Victim;
+        ev.Position = Position;
+        ev.Rally = Rally;
+        _f.AddEvent(ev);
+        return ev;
+      }
+      public EventTripleTBallBounced TripleTBallBounced(EntityRef Ball, FPVector2 Position) {
+        var ev = _f.Context.AcquireEvent<EventTripleTBallBounced>(EventTripleTBallBounced.ID);
+        ev.Ball = Ball;
+        ev.Position = Position;
         _f.AddEvent(ev);
         return ev;
       }
@@ -3448,15 +3536,19 @@ namespace Quantum {
       }
     }
   }
-  public unsafe partial class EventMarioPlayerCollectedStarCoin : EventBase {
+  public unsafe partial class EventSmashHit : EventBase {
     public new const Int32 ID = 97;
-    public EntityRef Entity;
-    public EntityRef StarCoinEntity;
-    protected EventMarioPlayerCollectedStarCoin(Int32 id, EventFlags flags) : 
+    public EntityRef Victim;
+    public EntityRef Attacker;
+    public FPVector2 Position;
+    public FP Launch;
+    public Byte Hitlag;
+    public QBoolean Deadly;
+    protected EventSmashHit(Int32 id, EventFlags flags) : 
         base(id, flags) {
     }
-    public EventMarioPlayerCollectedStarCoin() : 
-        base(97, EventFlags.Server|EventFlags.Client|EventFlags.Synced) {
+    public EventSmashHit() : 
+        base(97, EventFlags.Server|EventFlags.Client) {
     }
     public new QuantumGame Game {
       get {
@@ -3469,21 +3561,25 @@ namespace Quantum {
     public override Int32 GetHashCode() {
       unchecked {
         var hash = 599;
-        hash = hash * 31 + Entity.GetHashCode();
-        hash = hash * 31 + StarCoinEntity.GetHashCode();
+        hash = hash * 31 + Victim.GetHashCode();
+        hash = hash * 31 + Attacker.GetHashCode();
+        hash = hash * 31 + Position.GetHashCode();
+        hash = hash * 31 + Launch.GetHashCode();
+        hash = hash * 31 + Hitlag.GetHashCode();
+        hash = hash * 31 + Deadly.GetHashCode();
         return hash;
       }
     }
   }
-  public unsafe partial class EventBatSwung : EventBase {
+  public unsafe partial class EventSmashKO : EventBase {
     public new const Int32 ID = 98;
     public EntityRef Entity;
-    public QBoolean FacingRight;
-    public Int32 DurationFrames;
-    protected EventBatSwung(Int32 id, EventFlags flags) : 
+    public FPVector2 Position;
+    public Byte Side;
+    protected EventSmashKO(Int32 id, EventFlags flags) : 
         base(id, flags) {
     }
-    public EventBatSwung() : 
+    public EventSmashKO() : 
         base(98, EventFlags.Server|EventFlags.Client) {
     }
     public new QuantumGame Game {
@@ -3498,20 +3594,19 @@ namespace Quantum {
       unchecked {
         var hash = 601;
         hash = hash * 31 + Entity.GetHashCode();
-        hash = hash * 31 + FacingRight.GetHashCode();
-        hash = hash * 31 + DurationFrames.GetHashCode();
+        hash = hash * 31 + Position.GetHashCode();
+        hash = hash * 31 + Side.GetHashCode();
         return hash;
       }
     }
   }
-  public unsafe partial class EventTileChanged : EventBase {
+  public unsafe partial class EventSmashRecoveryJump : EventBase {
     public new const Int32 ID = 99;
-    public IntVector2 Position;
-    public StageTileInstance NewTile;
-    protected EventTileChanged(Int32 id, EventFlags flags) : 
+    public EntityRef Entity;
+    protected EventSmashRecoveryJump(Int32 id, EventFlags flags) : 
         base(id, flags) {
     }
-    public EventTileChanged() : 
+    public EventSmashRecoveryJump() : 
         base(99, EventFlags.Server|EventFlags.Client) {
     }
     public new QuantumGame Game {
@@ -3525,23 +3620,19 @@ namespace Quantum {
     public override Int32 GetHashCode() {
       unchecked {
         var hash = 607;
-        hash = hash * 31 + Position.GetHashCode();
-        hash = hash * 31 + NewTile.GetHashCode();
+        hash = hash * 31 + Entity.GetHashCode();
         return hash;
       }
     }
   }
-  public unsafe partial class EventTileBroken : EventBase {
+  public unsafe partial class EventSmashLedgeGrab : EventBase {
     public new const Int32 ID = 100;
     public EntityRef Entity;
-    public IntVector2 Position;
-    public StageTileInstance Tile;
-    public QBoolean BrokenByMega;
-    public InteractionDirection Direction;
-    protected EventTileBroken(Int32 id, EventFlags flags) : 
+    public QBoolean Climbed;
+    protected EventSmashLedgeGrab(Int32 id, EventFlags flags) : 
         base(id, flags) {
     }
-    public EventTileBroken() : 
+    public EventSmashLedgeGrab() : 
         base(100, EventFlags.Server|EventFlags.Client) {
     }
     public new QuantumGame Game {
@@ -3556,20 +3647,20 @@ namespace Quantum {
       unchecked {
         var hash = 613;
         hash = hash * 31 + Entity.GetHashCode();
-        hash = hash * 31 + Position.GetHashCode();
-        hash = hash * 31 + Tile.GetHashCode();
-        hash = hash * 31 + BrokenByMega.GetHashCode();
-        hash = hash * 31 + Direction.GetHashCode();
+        hash = hash * 31 + Climbed.GetHashCode();
         return hash;
       }
     }
   }
-  public unsafe partial class EventTimerExpired : EventBase {
+  public unsafe partial class EventSmashDodge : EventBase {
     public new const Int32 ID = 101;
-    protected EventTimerExpired(Int32 id, EventFlags flags) : 
+    public EntityRef Entity;
+    public QBoolean Roll;
+    public SByte Direction;
+    protected EventSmashDodge(Int32 id, EventFlags flags) : 
         base(id, flags) {
     }
-    public EventTimerExpired() : 
+    public EventSmashDodge() : 
         base(101, EventFlags.Server|EventFlags.Client) {
     }
     public new QuantumGame Game {
@@ -3583,6 +3674,289 @@ namespace Quantum {
     public override Int32 GetHashCode() {
       unchecked {
         var hash = 617;
+        hash = hash * 31 + Entity.GetHashCode();
+        hash = hash * 31 + Roll.GetHashCode();
+        hash = hash * 31 + Direction.GetHashCode();
+        return hash;
+      }
+    }
+  }
+  public unsafe partial class EventSmashParry : EventBase {
+    public new const Int32 ID = 102;
+    public EntityRef Entity;
+    public EntityRef Attacker;
+    public FPVector2 Position;
+    protected EventSmashParry(Int32 id, EventFlags flags) : 
+        base(id, flags) {
+    }
+    public EventSmashParry() : 
+        base(102, EventFlags.Server|EventFlags.Client) {
+    }
+    public new QuantumGame Game {
+      get {
+        return (QuantumGame)base.Game;
+      }
+      set {
+        base.Game = value;
+      }
+    }
+    public override Int32 GetHashCode() {
+      unchecked {
+        var hash = 619;
+        hash = hash * 31 + Entity.GetHashCode();
+        hash = hash * 31 + Attacker.GetHashCode();
+        hash = hash * 31 + Position.GetHashCode();
+        return hash;
+      }
+    }
+  }
+  public unsafe partial class EventSmashSuddenDeath : EventBase {
+    public new const Int32 ID = 103;
+    protected EventSmashSuddenDeath(Int32 id, EventFlags flags) : 
+        base(id, flags) {
+    }
+    public EventSmashSuddenDeath() : 
+        base(103, EventFlags.Server|EventFlags.Client) {
+    }
+    public new QuantumGame Game {
+      get {
+        return (QuantumGame)base.Game;
+      }
+      set {
+        base.Game = value;
+      }
+    }
+    public override Int32 GetHashCode() {
+      unchecked {
+        var hash = 631;
+        return hash;
+      }
+    }
+  }
+  public unsafe partial class EventMarioPlayerCollectedStarCoin : EventBase {
+    public new const Int32 ID = 104;
+    public EntityRef Entity;
+    public EntityRef StarCoinEntity;
+    protected EventMarioPlayerCollectedStarCoin(Int32 id, EventFlags flags) : 
+        base(id, flags) {
+    }
+    public EventMarioPlayerCollectedStarCoin() : 
+        base(104, EventFlags.Server|EventFlags.Client|EventFlags.Synced) {
+    }
+    public new QuantumGame Game {
+      get {
+        return (QuantumGame)base.Game;
+      }
+      set {
+        base.Game = value;
+      }
+    }
+    public override Int32 GetHashCode() {
+      unchecked {
+        var hash = 641;
+        hash = hash * 31 + Entity.GetHashCode();
+        hash = hash * 31 + StarCoinEntity.GetHashCode();
+        return hash;
+      }
+    }
+  }
+  public unsafe partial class EventBatSwung : EventBase {
+    public new const Int32 ID = 105;
+    public EntityRef Entity;
+    public QBoolean FacingRight;
+    public Int32 DurationFrames;
+    protected EventBatSwung(Int32 id, EventFlags flags) : 
+        base(id, flags) {
+    }
+    public EventBatSwung() : 
+        base(105, EventFlags.Server|EventFlags.Client) {
+    }
+    public new QuantumGame Game {
+      get {
+        return (QuantumGame)base.Game;
+      }
+      set {
+        base.Game = value;
+      }
+    }
+    public override Int32 GetHashCode() {
+      unchecked {
+        var hash = 643;
+        hash = hash * 31 + Entity.GetHashCode();
+        hash = hash * 31 + FacingRight.GetHashCode();
+        hash = hash * 31 + DurationFrames.GetHashCode();
+        return hash;
+      }
+    }
+  }
+  public unsafe partial class EventTripleTBallBatted : EventBase {
+    public new const Int32 ID = 106;
+    public EntityRef Ball;
+    public EntityRef Batter;
+    public FPVector2 Position;
+    public Byte Rally;
+    protected EventTripleTBallBatted(Int32 id, EventFlags flags) : 
+        base(id, flags) {
+    }
+    public EventTripleTBallBatted() : 
+        base(106, EventFlags.Server|EventFlags.Client) {
+    }
+    public new QuantumGame Game {
+      get {
+        return (QuantumGame)base.Game;
+      }
+      set {
+        base.Game = value;
+      }
+    }
+    public override Int32 GetHashCode() {
+      unchecked {
+        var hash = 647;
+        hash = hash * 31 + Ball.GetHashCode();
+        hash = hash * 31 + Batter.GetHashCode();
+        hash = hash * 31 + Position.GetHashCode();
+        hash = hash * 31 + Rally.GetHashCode();
+        return hash;
+      }
+    }
+  }
+  public unsafe partial class EventTripleTBallHitPlayer : EventBase {
+    public new const Int32 ID = 107;
+    public EntityRef Ball;
+    public EntityRef Victim;
+    public FPVector2 Position;
+    public Byte Rally;
+    protected EventTripleTBallHitPlayer(Int32 id, EventFlags flags) : 
+        base(id, flags) {
+    }
+    public EventTripleTBallHitPlayer() : 
+        base(107, EventFlags.Server|EventFlags.Client) {
+    }
+    public new QuantumGame Game {
+      get {
+        return (QuantumGame)base.Game;
+      }
+      set {
+        base.Game = value;
+      }
+    }
+    public override Int32 GetHashCode() {
+      unchecked {
+        var hash = 653;
+        hash = hash * 31 + Ball.GetHashCode();
+        hash = hash * 31 + Victim.GetHashCode();
+        hash = hash * 31 + Position.GetHashCode();
+        hash = hash * 31 + Rally.GetHashCode();
+        return hash;
+      }
+    }
+  }
+  public unsafe partial class EventTripleTBallBounced : EventBase {
+    public new const Int32 ID = 108;
+    public EntityRef Ball;
+    public FPVector2 Position;
+    protected EventTripleTBallBounced(Int32 id, EventFlags flags) : 
+        base(id, flags) {
+    }
+    public EventTripleTBallBounced() : 
+        base(108, EventFlags.Server|EventFlags.Client) {
+    }
+    public new QuantumGame Game {
+      get {
+        return (QuantumGame)base.Game;
+      }
+      set {
+        base.Game = value;
+      }
+    }
+    public override Int32 GetHashCode() {
+      unchecked {
+        var hash = 659;
+        hash = hash * 31 + Ball.GetHashCode();
+        hash = hash * 31 + Position.GetHashCode();
+        return hash;
+      }
+    }
+  }
+  public unsafe partial class EventTileChanged : EventBase {
+    public new const Int32 ID = 109;
+    public IntVector2 Position;
+    public StageTileInstance NewTile;
+    protected EventTileChanged(Int32 id, EventFlags flags) : 
+        base(id, flags) {
+    }
+    public EventTileChanged() : 
+        base(109, EventFlags.Server|EventFlags.Client) {
+    }
+    public new QuantumGame Game {
+      get {
+        return (QuantumGame)base.Game;
+      }
+      set {
+        base.Game = value;
+      }
+    }
+    public override Int32 GetHashCode() {
+      unchecked {
+        var hash = 661;
+        hash = hash * 31 + Position.GetHashCode();
+        hash = hash * 31 + NewTile.GetHashCode();
+        return hash;
+      }
+    }
+  }
+  public unsafe partial class EventTileBroken : EventBase {
+    public new const Int32 ID = 110;
+    public EntityRef Entity;
+    public IntVector2 Position;
+    public StageTileInstance Tile;
+    public QBoolean BrokenByMega;
+    public InteractionDirection Direction;
+    protected EventTileBroken(Int32 id, EventFlags flags) : 
+        base(id, flags) {
+    }
+    public EventTileBroken() : 
+        base(110, EventFlags.Server|EventFlags.Client) {
+    }
+    public new QuantumGame Game {
+      get {
+        return (QuantumGame)base.Game;
+      }
+      set {
+        base.Game = value;
+      }
+    }
+    public override Int32 GetHashCode() {
+      unchecked {
+        var hash = 673;
+        hash = hash * 31 + Entity.GetHashCode();
+        hash = hash * 31 + Position.GetHashCode();
+        hash = hash * 31 + Tile.GetHashCode();
+        hash = hash * 31 + BrokenByMega.GetHashCode();
+        hash = hash * 31 + Direction.GetHashCode();
+        return hash;
+      }
+    }
+  }
+  public unsafe partial class EventTimerExpired : EventBase {
+    public new const Int32 ID = 111;
+    protected EventTimerExpired(Int32 id, EventFlags flags) : 
+        base(id, flags) {
+    }
+    public EventTimerExpired() : 
+        base(111, EventFlags.Server|EventFlags.Client) {
+    }
+    public new QuantumGame Game {
+      get {
+        return (QuantumGame)base.Game;
+      }
+      set {
+        base.Game = value;
+      }
+    }
+    public override Int32 GetHashCode() {
+      unchecked {
+        var hash = 677;
         return hash;
       }
     }

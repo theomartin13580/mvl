@@ -2,4 +2,50 @@
 
 global {
 	int SmashItemTimer; // frames before the next item falls from the sky
+	bool SmashSuddenDeath; // time mode tie: everyone at 300%, the next KO decides
+}
+
+// A hit that adds % (bat, stomp): hit pause, screen shake, "ding" when the launch is strong enough to KO.
+event SmashHit {
+	EntityRef Victim;
+	EntityRef Attacker;
+	FPVector2 Position;
+	FP Launch;
+	byte Hitlag;
+	bool Deadly;
+}
+
+// A player was KO: launched out of a blast zone (Side: 0 = left, 1 = right, 2 = top, 3 = bottom) or died another way, e.g. lava / poison (4).
+event SmashKO {
+	EntityRef Entity;
+	FPVector2 Position;
+	byte Side;
+}
+
+event SmashRecoveryJump {
+	EntityRef Entity;
+}
+
+event SmashLedgeGrab {
+	EntityRef Entity;
+	bool Climbed; // false = grabbed the ledge, true = climbed onto the block
+}
+
+
+// Air dodge (Roll = false) or roll on the ground (Roll = true)
+event SmashDodge {
+	EntityRef Entity;
+	bool Roll;
+	sbyte Direction;
+}
+
+// A hit was parried (perfect shield): the attacker is frozen for a moment
+event SmashParry {
+	EntityRef Entity;
+	EntityRef Attacker;
+	FPVector2 Position;
+}
+
+// Time mode: tie when the timer ended, everyone at 300%
+event SmashSuddenDeath {
 }

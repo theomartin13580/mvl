@@ -106,11 +106,6 @@ MonoBehaviour:
     - rid: 75222192513613828
     - rid: 75222192513613829
   - Components:
-    - rid: 3521496576365166592
-    - rid: 3521496576365166593
-    - rid: 3521496576365166594
-    - rid: 3521496576365166595
-  - Components:
     - rid: 6909926544685137920
     - rid: 6909926544685137921
     - rid: 6909926544685137922
@@ -461,7 +456,7 @@ MonoBehaviour:
       type: {class: EnterablePipePrototype, ns: Quantum.Prototypes, asm: Quantum.Simulation}
       data:
         OtherPipe:
-          SceneIndexPlusOne: 19
+          SceneIndexPlusOne: 18
         IsEnterable:
           Value: 1
         IsCeilingPipe:
@@ -902,7 +897,7 @@ MonoBehaviour:
           X:
             RawValue: 612538
           Y:
-            RawValue: 54487
+            RawValue: 79298
         Rotation:
           RawValue: 0
     - rid: 3097803885180354561
@@ -1060,67 +1055,6 @@ MonoBehaviour:
         WidthTiles: 11
         HeightTiles:
           RawValue: 196608
-    - rid: 3521496576365166592
-      type: {class: Transform2DPrototype, ns: Quantum.Prototypes, asm: Quantum.Engine}
-      data:
-        Position:
-          X:
-            RawValue: -392755
-          Y:
-            RawValue: -295691
-        Rotation:
-          RawValue: 0
-    - rid: 3521496576365166593
-      type: {class: PhysicsCollider2DPrototype, ns: Quantum.Prototypes, asm: Quantum.Engine}
-      data:
-        ShapeConfig:
-          ShapeType: 4
-          PolygonCollider:
-            Id:
-              Value: 0
-          CircleRadius:
-            RawValue: 0
-          CapsuleSize:
-            X:
-              RawValue: 0
-            Y:
-              RawValue: 0
-          EdgeExtent:
-            RawValue: 0
-          BoxExtents:
-            X:
-              RawValue: 32768
-            Y:
-              RawValue: 65536
-          PositionOffset:
-            X:
-              RawValue: 0
-            Y:
-              RawValue: 65536
-          RotationOffset:
-            RawValue: 0
-          UserTag: 0
-          IsPersistent: 1
-          CompoundShapes: []
-        Layer: 0
-        IsTrigger: 0
-        PhysicsMaterial:
-          Id:
-            Value: 0
-    - rid: 3521496576365166594
-      type: {class: PhysicsCallbacks2DPrototype, ns: Quantum.Prototypes, asm: Quantum.Engine}
-      data:
-        CallbackFlags:
-          Value: 0
-    - rid: 3521496576365166595
-      type: {class: BreakableObjectPrototype, ns: Quantum.Prototypes, asm: Quantum.Simulation}
-      data:
-        OriginalHeight:
-          RawValue: 262144
-        MinimumHeight:
-          RawValue: 0
-        IsStompable:
-          Value: 1
     - rid: 3546884190328848384
       type: {class: Transform2DPrototype, ns: Quantum.Prototypes, asm: Quantum.Engine}
       data:
@@ -1177,7 +1111,7 @@ MonoBehaviour:
       type: {class: EnterablePipePrototype, ns: Quantum.Prototypes, asm: Quantum.Simulation}
       data:
         OtherPipe:
-          SceneIndexPlusOne: 18
+          SceneIndexPlusOne: 17
         IsEnterable:
           Value: 1
         IsCeilingPipe:

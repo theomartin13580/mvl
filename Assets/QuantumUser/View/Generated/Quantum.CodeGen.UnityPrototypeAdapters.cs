@@ -160,6 +160,27 @@ namespace Quantum.Prototypes.Unity {
       return result;
     }
   }
+  [System.SerializableAttribute()]
+  public unsafe partial class TripleTBallPrototype : Quantum.QuantumUnityPrototypeAdapter<Quantum.Prototypes.TripleTBallPrototype> {
+    public FPVector2 Velocity;
+    public Quantum.QuantumEntityPrototype Owner;
+    public FP Speed;
+    public Byte Rally;
+    public UInt16 LiveFrames;
+    public UInt16 StuckFrames;
+    partial void ConvertUser(Quantum.QuantumEntityPrototypeConverter converter, ref Quantum.Prototypes.TripleTBallPrototype prototype);
+    public override Quantum.Prototypes.TripleTBallPrototype Convert(Quantum.QuantumEntityPrototypeConverter converter) {
+      var result = new Quantum.Prototypes.TripleTBallPrototype();
+      converter.Convert(this.Velocity, out result.Velocity);
+      converter.Convert(this.Owner, out result.Owner);
+      converter.Convert(this.Speed, out result.Speed);
+      converter.Convert(this.Rally, out result.Rally);
+      converter.Convert(this.LiveFrames, out result.LiveFrames);
+      converter.Convert(this.StuckFrames, out result.StuckFrames);
+      ConvertUser(converter, ref result);
+      return result;
+    }
+  }
 }
 #pragma warning restore 0109
 #pragma warning restore 1591

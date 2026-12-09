@@ -176,8 +176,10 @@ namespace Quantum {
             }
 
             // Some gamemodes (e.g. Knockout) can't work with infinite lives.
+            // Smash Bros with a timer and no lives = time mode (most KOs wins), see SmashBrosGamemode.IsTimeMode.
             if (f.TryFindAsset(rules.Gamemode, out GamemodeAsset currentGamemode)
-                && currentGamemode.RequiresLives && rules.Lives <= 0) {
+                && currentGamemode.RequiresLives && rules.Lives <= 0
+                && !(currentGamemode is SmashBrosGamemode && rules.TimerMinutes > 0)) {
                 rules.Lives = 1;
             }
             // Some gamemodes are played on one map only (e.g. Bomb Smash on bomb-bomb-battlefield).

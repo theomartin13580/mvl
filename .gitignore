@@ -88,3 +88,6 @@ crashlytics-build.properties
 # IDE-generated project files (Unity regenerates them)
 *.csproj
 *.sln
+
+# Unity Profiler captures
+/profile-*.raw

@@ -22,6 +22,8 @@ namespace NSMB.Quantum {
         private const string MainMenuScenePath = "Assets/Scenes/MainMenu.unity";
         private const string RowPrefix = "ItemToggle_";
         private const string DescriptionKey = "ui.inroom.settings.game.itemtoggle.description";
+        // Items removed from the game: their checkbox rows are deleted from the room menu
+        private static readonly string[] RemovedItems = { "PowPowerup" };
 
         static ItemTogglesSetup() {
             EditorApplication.delayCall += () => {
@@ -29,6 +31,10 @@ namespace NSMB.Quantum {
                     return;
                 }
                 string text = File.ReadAllText(MainMenuScenePath);
+                if (RemovedItems.Any(item => text.Contains("m_Name: " + RowPrefix + item))) {
+                    RemoveRows();
+                    text = File.ReadAllText(MainMenuScenePath);
+                }
                 // Marker: the row of the last added item (re-run the menu item after adding more items)
                 if (!text.Contains("m_Name: " + RowPrefix + "FireSnakePowerup")) {
                     Setup();
@@ -127,6 +133,62 @@ namespace NSMB.Quantum {
                 EditorSceneManager.MarkSceneDirty(scene);
                 EditorSceneManager.SaveScene(scene);
                 Debug.Log($"[ItemToggles] {rows.Count} item checkboxes in the advanced room rules ({created} new). MainMenu scene saved.");
+            } finally {
+                if (openedHere) {
+                    EditorSceneManager.CloseScene(scene, true);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Deletes the checkbox rows of the removed items (RemovedItems) from the room menu, in every gamemode tab.
+        /// </summary>
+        [MenuItem("Tools/MvLO/Powerups/Remove Checkboxes Of Removed Items")]
+        public static void RemoveRows() {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) {
+                Debug.LogWarning("[ItemToggles] Exit Play mode first.");
+                return;
+            }
+            Scene scene = SceneManager.GetSceneByPath(MainMenuScenePath);
+            bool openedHere = false;
+            if (!scene.IsValid() || !scene.isLoaded) {
+                scene = EditorSceneManager.OpenScene(MainMenuScenePath, OpenSceneMode.Additive);
+                openedHere = true;
+            }
+            try {
+                RulesGameSettingsPanel panel = scene.GetRootGameObjects()
+                    .SelectMany(go => go.GetComponentsInChildren<RulesGameSettingsPanel>(true))
+                    .FirstOrDefault();
+                if (!panel) {
+                    return;
+                }
+                HashSet<string> names = new(RemovedItems.Select(item => RowPrefix + item));
+                List<GameObject> rows = panel.GetComponentsInChildren<Transform>(true)
+                    .Where(t => names.Contains(t.name)).Select(t => t.gameObject).ToList();
+                if (rows.Count == 0) {
+                    return;
+                }
+
+                SerializedObject panelSo = new(panel);
+                SerializedProperty tabs = panelSo.FindProperty("tabs");
+                for (int t = 0; t < tabs.arraySize; t++) {
+                    foreach (string listName in new[] { "NormalRules", "AdvancedRules" }) {
+                        SerializedProperty list = tabs.GetArrayElementAtIndex(t).FindPropertyRelative(listName);
+                        for (int i = list.arraySize - 1; i >= 0; i--) {
+                            if (list.GetArrayElementAtIndex(i).objectReferenceValue is GameObject row && rows.Contains(row)) {
+                                list.GetArrayElementAtIndex(i).objectReferenceValue = null;
+                                list.DeleteArrayElementAtIndex(i);
+                            }
+                        }
+                    }
+                }
+                panelSo.ApplyModifiedPropertiesWithoutUndo();
+                foreach (GameObject row in rows) {
+                    Object.DestroyImmediate(row);
+                }
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+                Debug.Log($"[ItemToggles] {rows.Count} checkbox row(s) of removed items deleted. MainMenu scene saved.");
             } finally {
                 if (openedHere) {
                     EditorSceneManager.CloseScene(scene, true);

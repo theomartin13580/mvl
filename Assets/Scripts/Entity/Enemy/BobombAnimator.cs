@@ -166,7 +166,7 @@ namespace NSMB.Entities.Enemies {
             }
 
             GameObject explosion = Instantiate(explosionPrefab, sRenderer.bounds.center, Quaternion.identity);
-            explosion.transform.localScale *= explosionScale; // Bomb Smash Mega bomb: bigger explosion
+            NSMB.Entities.Player.SmashVfx.ScaleParticles(explosion, explosionScale); // Bomb Smash Mega bomb: bigger explosion
             sfx.Stop();
         }
 
