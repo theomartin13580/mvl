@@ -14,6 +14,8 @@ namespace Quantum {
         public byte HitStartFrame = 3;   // the bat starts hitting on this frame of the swing...
         public byte HitEndFrame = 10;    // ...and stops after this one
         public byte SwingCooldownFrames = 20; // after the swing ends
+        public byte SwingBufferFrames = 8;    // swing pressed up to this early (cooldown, swing in progress): starts as soon as possible
+        public byte BallHitCooldownFrames = 4; // cooldown after a swing that hit the ball (quick returns)
 
         // Hit area in front of the player (units; 1 tile = 0.5)
         public FP HitRange = 1;
@@ -40,9 +42,11 @@ namespace Quantum {
         [UnityEngine.Header("Lethal ball (Triple T only, not Smash Bros): one hit from the ball = KO")]
         public bool LethalBall = true;          // the batted ball flies straight, bounces off everything, kills opponents
         public FP LethalBaseSpeed = 8;          // first hit
-        public FP LethalSpeedMultiplier = FP._1 + FP._0_10 + FP._0_05; // each hit: speed x this...
-        public FP LethalSpeedBonus = FP._1_50;  // ...+ this
-        public FP LethalMaxSpeed = 50;
+        public FP LethalSpeedMultiplier = FP._1 + FP._0_05; // each hit: speed x this...
+        public FP LethalSpeedBonus = FP._1;     // ...+ this
+        public FP LethalMaxSpeed = 30;
+        public FP LethalSlowdownDelay = 2;      // seconds after a hit without anyone touching the ball...
+        public FP LethalSlowdownPerSecond = FP._0_25; // ...then it loses this part of its extra speed (above the base speed) per second
         public FP LethalHitstopBase = 2;        // freeze (frames) of the batter and the ball on a hit...
         public FP LethalHitstopPerSpeed = FP._0_33; // ...+ this per unit of speed
         public byte LethalKillHitstop = 24;     // freeze of the victim before the KO (+ half the speed)

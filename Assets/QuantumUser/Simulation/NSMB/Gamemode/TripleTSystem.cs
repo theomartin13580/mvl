@@ -15,6 +15,8 @@ namespace Quantum {
 
         public struct BatSettings {
             public byte SwingDurationFrames, HitStartFrame, HitEndFrame, SwingCooldownFrames;
+            public byte SwingBufferFrames;        // 0 = no input buffer
+            public byte BallHitCooldownFrames;    // cooldown after a swing that hit a ball (0 = the normal cooldown)
             public FP HitRange, HitHeight;
             public FP LaunchSpeedX, LaunchSpeedY; // 0 = the normal knockback speed only
             public int StarsToDrop;               // stars / coins dropped by the player that gets hit
@@ -40,6 +42,8 @@ namespace Quantum {
                 HitStartFrame = gamemode.HitStartFrame,
                 HitEndFrame = gamemode.HitEndFrame,
                 SwingCooldownFrames = gamemode.SwingCooldownFrames,
+                SwingBufferFrames = gamemode.SwingBufferFrames,
+                BallHitCooldownFrames = gamemode.BallHitCooldownFrames,
                 HitRange = gamemode.HitRange,
                 HitHeight = gamemode.HitHeight,
                 LaunchSpeedX = gamemode.HitSpeedX * multiplier,
@@ -138,10 +142,24 @@ namespace Quantum {
 
             if (live) {
                 // Lethal ball: flies until it hits someone, never slows down
+                if (ball->LiveFrames < ushort.MaxValue) {
+                    ball->LiveFrames++;
+                }
                 if (gamemode.IsLethal && gamemode.LethalHoming) {
                     HomeIn(f, gamemode, entity, ball);
                 }
-                if (!gamemode.IsLethal && ++ball->LiveFrames > FPMath.RoundToInt(gamemode.BallLiveSeconds * f.UpdateRate)) {
+                if (gamemode.IsLethal && ball->LiveFrames > FPMath.RoundToInt(gamemode.LethalSlowdownDelay * f.UpdateRate)
+                    && ball->Speed > gamemode.LethalBaseSpeed) {
+                    // Nobody touched it for a while: it slowly loses its extra speed, so a rally never becomes unplayable
+                    FP extra = (ball->Speed - gamemode.LethalBaseSpeed) * (1 - FPMath.Clamp01(gamemode.LethalSlowdownPerSecond * f.DeltaTime));
+                    FP newSpeed = gamemode.LethalBaseSpeed + extra;
+                    FP current = ball->Velocity.Magnitude;
+                    if (current > FP._0_10) {
+                        ball->Velocity = ball->Velocity / current * newSpeed;
+                    }
+                    ball->Speed = newSpeed;
+                }
+                if (!gamemode.IsLethal && ball->LiveFrames > FPMath.RoundToInt(gamemode.BallLiveSeconds * f.UpdateRate)) {
                     // Nobody hit: back to a harmless falling ball
                     ball->Owner = EntityRef.None;
                     ball->Rally = 0;
@@ -152,11 +170,18 @@ namespace Quantum {
                 ball->Velocity.Y = FPMath.Max(ball->Velocity.Y - gamemode.BallGravity * f.DeltaTime, -10);
             }
 
-            // Inside a wall / the ground for a while: lost
+            // Inside a wall / the ground for a while (slope, corner, fast ball): pushed back out above, never deleted
             Shape2D shape = Shape2D.CreateBox(new FPVector2(radius / 2, radius / 2));
             if (PhysicsObjectSystem.BoxInGround(f, transform->Position, shape, false, stage, entity)) {
-                if (++ball->StuckFrames > 30) {
-                    return false;
+                if (++ball->StuckFrames > 10) {
+                    if (!Unstick(f, stage, entity, transform, shape)) {
+                        if (++ball->StuckFrames > 120) {
+                            return false; // really buried: lost, a new one comes later
+                        }
+                        return true;
+                    }
+                    ball->StuckFrames = 0;
+                    ball->Velocity = new FPVector2(ball->Velocity.X * FP._0_50, FPMath.Max(ball->Velocity.Y, 2));
                 }
             } else {
                 ball->StuckFrames = 0;
@@ -206,19 +231,47 @@ namespace Quantum {
                 f.Events.TripleTBallBounced(entity, pos);
             }
 
-            // Out of the stage: lost
+            // Edges of the stage: the ball bounces off them instead of being lost
             if (stage.IsWrappingLevel) {
                 pos = QuantumUtils.WrapWorld(stage, pos, out _);
-            } else if (pos.X < stage.StageWorldMin.X - 2 || pos.X > stage.StageWorldMax.X + 2) {
-                return false;
+            } else {
+                FP minX = stage.StageWorldMin.X + radius, maxX = stage.StageWorldMax.X - radius;
+                if (pos.X < minX) {
+                    pos.X = minX;
+                    ball->Velocity.X = FPMath.Abs(ball->Velocity.X);
+                } else if (pos.X > maxX) {
+                    pos.X = maxX;
+                    ball->Velocity.X = -FPMath.Abs(ball->Velocity.X);
+                }
             }
-            FP top = FPMath.Max(stage.StageWorldMax.Y, stage.CameraMaxPosition.Y) + 8;
-            if (pos.Y < stage.StageWorldMin.Y - 2 || pos.Y > top) {
-                return false;
+            FP top = FPMath.Max(stage.StageWorldMax.Y, stage.CameraMaxPosition.Y) + 2;
+            if (pos.Y > top) {
+                pos.Y = top;
+                ball->Velocity.Y = -FPMath.Abs(ball->Velocity.Y);
+            }
+            FP bottom = stage.StageWorldMin.Y;
+            if (pos.Y < bottom) {
+                if (!live) {
+                    return false; // a neutral ball falling into a pit is lost (a new one comes later)
+                }
+                pos.Y = bottom + radius;
+                ball->Velocity.Y = FPMath.Abs(ball->Velocity.Y);
             }
 
             transform->Position = pos;
             return true;
+        }
+
+        /// <summary>Moves a ball stuck in the ground to the nearest free spot above it (up to 4 tiles). False = none.</summary>
+        private static bool Unstick(Frame f, VersusStageData stage, EntityRef entity, Transform2D* transform, Shape2D shape) {
+            for (int i = 1; i <= 16; i++) {
+                FPVector2 candidate = transform->Position + new FPVector2(0, FP._0_25 * i);
+                if (!PhysicsObjectSystem.BoxInGround(f, candidate, shape, false, stage, entity)) {
+                    transform->Position = candidate;
+                    return true;
+                }
+            }
+            return false;
         }
 
         /// <summary>
@@ -363,7 +416,9 @@ namespace Quantum {
                 FPVector2 ballPos = f.Unsafe.GetPointer<Transform2D>(ballEntity)->Position;
                 QuantumUtils.UnwrapWorldLocations(f, boxCenter, ballPos, out FPVector2 box, out FPVector2 target);
                 FPVector2 diff = target - box;
-                FP reach = gamemode.BallRadius + FP._0_25; // a bit generous: easier to hit back
+                // A bit generous (easier to hit back), and more so the faster the ball: it can be hit up to
+                // 3 frames of travel before it reaches the bat, so fast balls don't slip past the swing.
+                FP reach = gamemode.BallRadius + FP._0_25 + ball->Speed * f.DeltaTime * 3;
                 if (FPMath.Abs(diff.X) > halfRange + reach || FPMath.Abs(diff.Y) > halfHeight + reach) {
                     continue;
                 }
@@ -1122,6 +1177,17 @@ namespace Quantum {
                 bat->CooldownFrames--;
             }
 
+            // Input buffer: a press during the cooldown / another swing is remembered for a few frames
+            if (bat->SwingBuffer > 0) {
+                bat->SwingBuffer--;
+            }
+            if (settings.SwingBufferFrames > 0 && mario->PlayerRef.IsValid && (bat->SwingFrames > 0 || bat->CooldownFrames > 0)) {
+                Input input = *f.GetPlayerInput(mario->PlayerRef);
+                if (input.PowerupAction.WasPressed || input.FireballPowerupAction.WasPressed) {
+                    bat->SwingBuffer = settings.SwingBufferFrames;
+                }
+            }
+
             if (bat->SwingFrames > 0) {
                 UpdateSwing(f, settings, entity, mario, bat);
             } else if (canStartSwing) {
@@ -1175,9 +1241,10 @@ namespace Quantum {
             if (bat->CooldownFrames > 0 || !CanAct(f, entity, mario)) {
                 return;
             }
-            if (!input.PowerupAction.WasPressed && !input.FireballPowerupAction.WasPressed) {
+            if (!input.PowerupAction.WasPressed && !input.FireballPowerupAction.WasPressed && bat->SwingBuffer == 0) {
                 return;
             }
+            bat->SwingBuffer = 0;
 
             if (settings.Smash != null && settings.Smash.IsChargedSwingEnabled(f)) {
                 bat->Charging = true;
@@ -1212,8 +1279,19 @@ namespace Quantum {
 
             if (++bat->SwingFrames > settings.SwingDurationFrames) {
                 bat->SwingFrames = 0;
-                bat->CooldownFrames = settings.SwingCooldownFrames;
+                bat->CooldownFrames = settings.BallHitCooldownFrames > 0 && SwingHitABall(f, bat)
+                    ? settings.BallHitCooldownFrames // hit the ball: ready again almost right away (quick returns)
+                    : settings.SwingCooldownFrames;
             }
+        }
+
+        private static bool SwingHitABall(Frame f, BatSwinger* bat) {
+            for (int i = 0; i < bat->HitCount && i < bat->Hits.Length; i++) {
+                if (f.Has<TripleTBall>(bat->Hits[i])) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private static void DoHits(Frame f, in BatSettings settings, EntityRef entity, MarioPlayer* mario, BatSwinger* bat) {

@@ -77,6 +77,7 @@ namespace Quantum.Prototypes {
   public unsafe class BatSwingerPrototype : ComponentPrototype<Quantum.BatSwinger> {
     public Byte SwingFrames;
     public Byte CooldownFrames;
+    public Byte SwingBuffer;
     public Byte SwingDuration;
     public Byte HitCount;
     [ArrayLengthAttribute(10)]
@@ -97,6 +98,7 @@ namespace Quantum.Prototypes {
     public void Materialize(Frame frame, ref Quantum.BatSwinger result, in PrototypeMaterializationContext context = default) {
         result.SwingFrames = this.SwingFrames;
         result.CooldownFrames = this.CooldownFrames;
+        result.SwingBuffer = this.SwingBuffer;
         result.SwingDuration = this.SwingDuration;
         result.HitCount = this.HitCount;
         for (int i = 0, count = PrototypeValidator.CheckLength(Hits, 10, in context); i < count; ++i) {

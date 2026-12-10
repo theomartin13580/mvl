@@ -1707,18 +1707,20 @@ namespace Quantum {
   public unsafe partial struct BatSwinger : Quantum.IComponent {
     public const Int32 SIZE = 128;
     public const Int32 ALIGNMENT = 8;
-    [FieldOffset(7)]
+    [FieldOffset(8)]
     public Byte SwingFrames;
     [FieldOffset(1)]
     public Byte CooldownFrames;
     [FieldOffset(6)]
+    public Byte SwingBuffer;
+    [FieldOffset(7)]
     public Byte SwingDuration;
     [FieldOffset(3)]
     public Byte HitCount;
     [FieldOffset(24)]
     [FramePrinter.FixedArrayAttribute(typeof(EntityRef), 10)]
     private fixed Byte _Hits_[80];
-    [FieldOffset(8)]
+    [FieldOffset(12)]
     public QBoolean Charging;
     [FieldOffset(0)]
     public Byte ChargeFrames;
@@ -1744,6 +1746,7 @@ namespace Quantum {
         var hash = 8861;
         hash = hash * 31 + SwingFrames.GetHashCode();
         hash = hash * 31 + CooldownFrames.GetHashCode();
+        hash = hash * 31 + SwingBuffer.GetHashCode();
         hash = hash * 31 + SwingDuration.GetHashCode();
         hash = hash * 31 + HitCount.GetHashCode();
         hash = hash * 31 + HashCodeUtils.GetArrayHashCode(Hits);
@@ -1766,6 +1769,7 @@ namespace Quantum {
         serializer.Stream.Serialize(&p->HitCount);
         serializer.Stream.Serialize(&p->HitstopFrames);
         serializer.Stream.Serialize(&p->Special);
+        serializer.Stream.Serialize(&p->SwingBuffer);
         serializer.Stream.Serialize(&p->SwingDuration);
         serializer.Stream.Serialize(&p->SwingFrames);
         QBoolean.Serialize(&p->Charging, serializer);

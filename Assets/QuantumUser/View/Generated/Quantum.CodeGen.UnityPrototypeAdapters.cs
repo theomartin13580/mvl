@@ -53,6 +53,7 @@ namespace Quantum.Prototypes.Unity {
   public unsafe partial class BatSwingerPrototype : Quantum.QuantumUnityPrototypeAdapter<Quantum.Prototypes.BatSwingerPrototype> {
     public Byte SwingFrames;
     public Byte CooldownFrames;
+    public Byte SwingBuffer;
     public Byte SwingDuration;
     public Byte HitCount;
     [ArrayLengthAttribute(10)]
@@ -70,6 +71,7 @@ namespace Quantum.Prototypes.Unity {
       var result = new Quantum.Prototypes.BatSwingerPrototype();
       converter.Convert(this.SwingFrames, out result.SwingFrames);
       converter.Convert(this.CooldownFrames, out result.CooldownFrames);
+      converter.Convert(this.SwingBuffer, out result.SwingBuffer);
       converter.Convert(this.SwingDuration, out result.SwingDuration);
       converter.Convert(this.HitCount, out result.HitCount);
       converter.Convert(this.Hits, out result.Hits);

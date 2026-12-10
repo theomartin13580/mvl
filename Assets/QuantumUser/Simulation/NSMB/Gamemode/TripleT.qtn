@@ -3,6 +3,7 @@
 component BatSwinger {
 	byte SwingFrames;     // frames since the swing started (0 = not swinging)
 	byte CooldownFrames;  // frames before the next swing is allowed
+	byte SwingBuffer;     // swing pressed during the cooldown / another swing: starts as soon as possible (frames left)
 	byte SwingDuration;   // length of the current swing, in frames (used by the view)
 	byte HitCount;
 	array<EntityRef>[10] Hits; // players already hit by the current swing

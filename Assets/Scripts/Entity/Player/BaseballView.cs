@@ -2,6 +2,7 @@ using NSMB.Cameras;
 using NSMB.Sound;
 using NSMB.Utilities;
 using NSMB.Utilities.Extensions;
+using Photon.Deterministic;
 using Quantum;
 using System.Collections.Generic;
 using TMPro;
@@ -22,12 +23,17 @@ namespace NSMB.Entities.Player {
             public MeshRenderer Glow;
             public TrailRenderer Trail;
             public MeshRenderer Marker; // lethal ball: ring around the player it homes in on
+            public LineRenderer Aim;    // dotted line: where the batted ball is going (up to one bounce)
+            public TextMeshPro Label;   // rally count and speed above a batted ball
+            public float LabelAlpha;
             public float Spin;
             public float LastGlowPulse;
         }
 
         private static BaseballView instance;
-        private static Texture2D ballTexture;
+        private static Texture2D ballTexture, dotTexture;
+        private static float maxSpeed = 30f; // speed of a "full power" ball (effects scale with it)
+        private readonly Vector3[] aimPoints = new Vector3[3];
         private static TMP_FontAsset popupFont;
 
         private QuantumGame game;
@@ -84,6 +90,9 @@ namespace NSMB.Entities.Player {
                 return;
             }
             FPRadius(f, out float radius);
+            if (f.TryFindAsset(f.Global->Rules.Gamemode, out GamemodeAsset modeAsset) && modeAsset is TripleTGamemode mode) {
+                maxSpeed = Mathf.Max(1f, (mode.IsLethal ? mode.LethalMaxSpeed : mode.BallMaxSpeed).AsFloat);
+            }
 
             // Create / move the visuals
             foreach ((var entity, var ball) in f.Unsafe.GetComponentBlockIterator<TripleTBall>()) {
@@ -125,6 +134,9 @@ namespace NSMB.Entities.Player {
             }
             foreach (EntityRef entity in toRemove) {
                 Destroy(visuals[entity].Root);
+                if (visuals[entity].Aim) {
+                    Destroy(visuals[entity].Aim.gameObject);
+                }
                 if (visuals[entity].Marker) {
                     Destroy(visuals[entity].Marker.gameObject);
                 }
@@ -185,6 +197,38 @@ namespace NSMB.Entities.Player {
             marker.SetActive(false);
 
             visual.Trail.emitting = false;
+
+            // Aim line: small dots scrolling toward where the ball goes
+            GameObject aim = new("AimLine");
+            aim.transform.SetParent(transform, false);
+            visual.Aim = aim.AddComponent<LineRenderer>();
+            visual.Aim.sharedMaterial = SmashVfx.GetMaterial(GetDotTexture(), false);
+            visual.Aim.textureMode = LineTextureMode.Tile;
+            visual.Aim.textureScale = new Vector2(0.5f, 1f);
+            visual.Aim.widthMultiplier = 0.09f;
+            visual.Aim.widthCurve = new AnimationCurve(new Keyframe(0, 1f), new Keyframe(1, 0.5f));
+            visual.Aim.useWorldSpace = true;
+            visual.Aim.shadowCastingMode = ShadowCastingMode.Off;
+            visual.Aim.receiveShadows = false;
+            visual.Aim.sortingOrder = 57;
+            visual.Aim.enabled = false;
+
+            // Label: rally count and speed
+            GameObject label = new("Label");
+            label.transform.SetParent(visual.Root.transform, false);
+            label.transform.localPosition = new Vector3(0, radius + 0.35f, -0.2f);
+            visual.Label = label.AddComponent<TextMeshPro>();
+            TMP_FontAsset font = GetPopupFont();
+            if (font) {
+                visual.Label.font = font;
+                visual.Label.fontSharedMaterial = font.material;
+            }
+            visual.Label.fontSize = 2.6f;
+            visual.Label.alignment = TextAlignmentOptions.Center;
+            visual.Label.textWrappingMode = TextWrappingModes.NoWrap;
+            visual.Label.sortingOrder = 63;
+            visual.Label.text = "";
+            visual.Label.enabled = false;
             return visual;
         }
 
@@ -199,7 +243,7 @@ namespace NSMB.Entities.Player {
             Color heat = RallyColor(live ? ball->Rally : 0);
             if (IsLethal(f)) {
                 // Lethal ball: the color of its owner (who it is dangerous for), whiter the faster it goes
-                heat = live ? Color.Lerp(OwnerColor(f, ball->Owner), Color.white, Mathf.Clamp01(ball->Speed.AsFloat / 60f) * 0.5f) : Color.white;
+                heat = live ? Color.Lerp(OwnerColor(f, ball->Owner), Color.white, Mathf.Clamp01(ball->Speed.AsFloat / maxSpeed) * 0.5f) : Color.white;
             }
 
             // Spin with the speed (rolling)
@@ -252,6 +296,9 @@ namespace NSMB.Entities.Player {
                 visual.Marker.SetPropertyBlock(block);
             }
 
+            UpdateAim(f, visual, ball, radius, live, heat);
+            UpdateLabel(visual, ball, live, heat);
+
             // Very hot: little sparks behind
             if (live && ball->Rally >= 5 && Time.time - visual.LastGlowPulse > 0.05f) {
                 visual.LastGlowPulse = Time.time;
@@ -259,6 +306,67 @@ namespace NSMB.Entities.Player {
                 float back = Mathf.Atan2(-ball->Velocity.Y.AsFloat, -vx) * Mathf.Rad2Deg;
                 SmashVfx.Burst(pos, 2, Color.white, heat, 1, 3, 0.05f, 0.1f, 0.15f, 0.3f, back, 60, drag: 0.2f);
             }
+        }
+
+        /// <summary>
+        /// Dotted line from a batted ball along its flight, stopping at the first wall and showing one bounce.
+        /// Length grows with the speed (about a third of a second of flight), so a fast ball is announced further ahead.
+        /// </summary>
+        private void UpdateAim(Frame f, Visual visual, TripleTBall* ball, float radius, bool live, Color color) {
+            Vector2 velocity = ball->Velocity.ToUnityVector2();
+            float speed = velocity.magnitude;
+            if (!live || speed < 0.5f) {
+                visual.Aim.enabled = false;
+                return;
+            }
+            var stage = f.FindAsset<VersusStageData>(f.Map.UserAsset);
+            Vector2 direction = velocity / speed;
+            Vector2 position = visual.Root.transform.position;
+            float remaining = Mathf.Clamp(speed * 0.3f, 1.5f, 5f);
+            int count = 0;
+            aimPoints[count++] = new Vector3(position.x, position.y, -1f);
+            for (int segment = 0; segment < 2 && remaining > 0.05f; segment++) {
+                if (PhysicsObjectSystem.Raycast(f, stage, position.ToFPVector2(), direction.ToFPVector2(), FP.FromFloat_UNSAFE(remaining + radius), out PhysicsContact hit)) {
+                    float distance = Mathf.Clamp(Vector2.Dot(hit.Position.ToUnityVector2() - position, direction) - radius, 0, remaining);
+                    position += direction * distance;
+                    aimPoints[count++] = new Vector3(position.x, position.y, -1f);
+                    remaining -= distance;
+                    Vector2 normal = hit.Normal.ToUnityVector2();
+                    if (normal.sqrMagnitude < 0.01f) {
+                        break;
+                    }
+                    direction = Vector2.Reflect(direction, normal.normalized);
+                } else {
+                    position += direction * remaining;
+                    aimPoints[count++] = new Vector3(position.x, position.y, -1f);
+                    break;
+                }
+            }
+            visual.Aim.enabled = count >= 2;
+            visual.Aim.positionCount = count;
+            visual.Aim.SetPositions(aimPoints);
+            visual.Aim.startColor = new Color(color.r, color.g, color.b, 0.6f);
+            visual.Aim.endColor = new Color(color.r, color.g, color.b, 0f);
+            block.Clear();
+            block.SetVector("_BaseMap_ST", new Vector4(1, 1, -Time.time * 3f, 0)); // dots running forward
+            visual.Aim.SetPropertyBlock(block);
+        }
+
+        /// <summary>"X3  18": rally count and speed above a batted ball, fading in / out.</summary>
+        private static void UpdateLabel(Visual visual, TripleTBall* ball, bool live, Color color) {
+            bool show = live && ball->Rally > 0;
+            visual.LabelAlpha = Mathf.MoveTowards(visual.LabelAlpha, show ? 1f : 0f, Time.deltaTime * 6f);
+            visual.Label.enabled = visual.LabelAlpha > 0.01f;
+            if (!visual.Label.enabled) {
+                return;
+            }
+            if (show) {
+                string text = "X" + ball->Rally + "  " + Mathf.RoundToInt(ball->Speed.AsFloat);
+                if (visual.Label.text != text) {
+                    visual.Label.text = text;
+                }
+            }
+            visual.Label.color = new Color(color.r, color.g, color.b, 0.9f * visual.LabelAlpha);
         }
 
         /// <summary>White, yellow, orange, then red as the rally goes on.</summary>
@@ -296,7 +404,7 @@ namespace NSMB.Entities.Player {
             if (e.Lethal) {
                 // KO! Big flash, shockwave, "K.O." and the speed of the ball
                 float speed = e.Speed.AsFloat;
-                float power = Mathf.Clamp01(speed / 50f);
+                float power = Mathf.Clamp01(speed / maxSpeed);
                 PlaySfx(SoundEffect.Player_Sound_Collision);
                 PlaySfx(SoundEffect.Enemy_Generic_Stomp);
                 SmashVfx.Glow(pos, Color.white, 0.5f, 3f + power * 2f, 0.3f);
@@ -323,7 +431,7 @@ namespace NSMB.Entities.Player {
             }
             if (IsLethal(e.Game.Frames.Predicted)) {
                 // Triple T "Launch" modes: the speed of the ball, and an impact frame on a fast one
-                float power = Mathf.Clamp01(e.Speed.AsFloat / 50f);
+                float power = Mathf.Clamp01(e.Speed.AsFloat / maxSpeed);
                 Popup(Mathf.RoundToInt(e.Speed.AsFloat).ToString(), pos + new Vector3(0, 0.5f, 0), Color.white, 5f + power * 3f);
                 if (power > 0.4f) {
                     SmashImpactFrame.Play(pos, power);
@@ -354,7 +462,7 @@ namespace NSMB.Entities.Player {
         private void OnLethalBatted(Frame f, EventTripleTBallBatted e, Vector3 pos) {
             Color color = OwnerColor(f, e.Batter);
             float speed = e.Speed.AsFloat;
-            float power = Mathf.Clamp01(speed / 50f);
+            float power = Mathf.Clamp01(speed / maxSpeed);
             Vector3 above = pos + new Vector3(0, 0.7f, 0);
 
             if (e.Kind == 2) {
@@ -401,15 +509,20 @@ namespace NSMB.Entities.Player {
         }
 
         /// <summary>A short text in the world that rises and fades (game font, no bold: the pixel font fills up).</summary>
-        private void Popup(string message, Vector3 position, Color color, float size) {
+        private static TMP_FontAsset GetPopupFont() {
             if (!popupFont) {
                 foreach (TMP_Text existing in FindObjectsByType<TMP_Text>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
-                    if (existing && existing.font && existing.font.HasCharacters("SMAHPRFITUOK.!0123456789")) {
+                    if (existing && existing.font && existing.font.HasCharacters("SMAHPRFITUOKX.!0123456789")) {
                         popupFont = existing.font;
                         break;
                     }
                 }
             }
+            return popupFont;
+        }
+
+        private void Popup(string message, Vector3 position, Color color, float size) {
+            GetPopupFont();
             GameObject go = new("Popup");
             go.transform.SetParent(transform, false);
             go.transform.position = new Vector3(position.x, position.y, -2f);
@@ -464,6 +577,31 @@ namespace NSMB.Entities.Player {
         }
 
         // ---- Texture ----
+
+        /// <summary>One round dot followed by a gap (tiled along the aim line).</summary>
+        private static Texture2D GetDotTexture() {
+            if (dotTexture) {
+                return dotTexture;
+            }
+            const int height = 16, width = 32;
+            dotTexture = new Texture2D(width, height, TextureFormat.RGBA32, false) {
+                wrapMode = TextureWrapMode.Repeat,
+                filterMode = FilterMode.Bilinear,
+                name = "BaseballAimDots",
+            };
+            Color32[] pixels = new Color32[width * height];
+            float half = (height - 1) * 0.5f;
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++) {
+                    float dx = (x - half) / half, dy = (y - half) / half;
+                    float alpha = Mathf.Clamp01((1f - Mathf.Sqrt(dx * dx + dy * dy)) * 4f);
+                    pixels[y * width + x] = new Color(1, 1, 1, alpha);
+                }
+            }
+            dotTexture.SetPixels32(pixels);
+            dotTexture.Apply(false, true);
+            return dotTexture;
+        }
 
         /// <summary>A baseball: white with soft shading and two red stitched seams.</summary>
         private static Texture2D GetBallTexture() {
