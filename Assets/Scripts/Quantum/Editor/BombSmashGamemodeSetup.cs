@@ -35,6 +35,7 @@ namespace NSMB.Quantum {
             public int Min, Max, Step;
             public bool MinIsOff = true;
             public bool OnOff; // 0 = "Off", 1 = "On"
+            public (int Value, string Key)[] ValueKeys; // a text for each value instead of the number
         }
 
         private static readonly RuleRowSpec[] RuleRows = {
@@ -69,6 +70,20 @@ namespace NSMB.Quantum {
                 TranslationKey = "ui.inroom.settings.game.batknockback", DefaultText = "Bat strength",
                 LabelPrefix = "", LabelSuffix = "%",
                 Min = 25, Max = 300, Step = 25, MinIsOff = false,
+            },
+        };
+
+        // Rules added to the Triple T tab only (not Smash Bros), after the bat strength.
+        private static readonly RuleRowSpec[] TripleTOnlyRuleRows = {
+            new() {
+                RowName = "TripleTHitMode", RuleType = CommandChangeRules.Rules.TripleTHitMode,
+                TranslationKey = "ui.inroom.settings.game.triplethitmode", DefaultText = "Ball hit",
+                Min = 0, Max = 2, Step = 1, MinIsOff = false,
+                ValueKeys = new[] {
+                    (0, "ui.inroom.settings.game.triplethitmode.ko"),
+                    (1, "ui.inroom.settings.game.triplethitmode.launch"),
+                    (2, "ui.inroom.settings.game.triplethitmode.percent"),
+                },
             },
         };
 
@@ -163,7 +178,7 @@ namespace NSMB.Quantum {
             GamemodeAsset tripleT = AssetDatabase.LoadAssetAtPath<GamemodeAsset>(TripleTPath);
             GamemodeAsset smashBros = AssetDatabase.LoadAssetAtPath<GamemodeAsset>(SmashBrosPath);
             string text = File.ReadAllText(MainMenuScenePath);
-            return RuleRows.Concat(HotPotatoRuleRows).Concat(SmashRuleRows).All(spec => text.Contains("m_Name: " + spec.RowName + "\n") || text.Contains("m_Name: " + spec.RowName + "\r\n"))
+            return RuleRows.Concat(HotPotatoRuleRows).Concat(SmashRuleRows).Concat(TripleTOnlyRuleRows).All(spec => text.Contains("m_Name: " + spec.RowName + "\n") || text.Contains("m_Name: " + spec.RowName + "\r\n"))
                 && text.Contains("Value: " + gamemode.Guid.Value)
                 && (!hotPotato || text.Contains("Value: " + hotPotato.Guid.Value))
                 && (!tripleT || text.Contains("Value: " + tripleT.Guid.Value))
@@ -187,7 +202,7 @@ namespace NSMB.Quantum {
             }
             GamemodeAsset tripleT = AssetDatabase.LoadAssetAtPath<GamemodeAsset>(TripleTPath);
             if (tripleT) {
-                SetupRulesTab(tripleT, TripleTRuleRows);
+                SetupRulesTab(tripleT, TripleTRuleRows.Concat(TripleTOnlyRuleRows).ToArray());
             }
             // Smash Bros: Triple T rules (lives, timer, teams, bat strength) + damage, items, double jump, shield, charge
             GamemodeAsset smashBros = AssetDatabase.LoadAssetAtPath<GamemodeAsset>(SmashBrosPath);
@@ -305,6 +320,12 @@ namespace NSMB.Quantum {
                     overrides.arraySize = 1;
                     overrides.GetArrayElementAtIndex(0).FindPropertyRelative("Value").intValue = 1;
                     overrides.GetArrayElementAtIndex(0).FindPropertyRelative("Key").stringValue = "ui.generic.on";
+                } else if (spec.ValueKeys != null) {
+                    overrides.arraySize = spec.ValueKeys.Length;
+                    for (int i = 0; i < spec.ValueKeys.Length; i++) {
+                        overrides.GetArrayElementAtIndex(i).FindPropertyRelative("Value").intValue = spec.ValueKeys[i].Value;
+                        overrides.GetArrayElementAtIndex(i).FindPropertyRelative("Key").stringValue = spec.ValueKeys[i].Key;
+                    }
                 }
             }
             ruleSo.ApplyModifiedPropertiesWithoutUndo();

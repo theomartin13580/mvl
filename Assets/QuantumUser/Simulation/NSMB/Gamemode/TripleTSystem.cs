@@ -4,7 +4,9 @@ namespace Quantum {
     /// <summary>
     /// Triple T rules (only enabled while the TripleTGamemode is active):
     /// - Powerup button = swing the baseball bat;
-    /// - players in front of the bat during the swing are launched (strength = room rule "Bat strength");
+    /// - lethal ball (Triple T, default): one ball, the bat hits only the ball, the ball flies straight, speeds up with
+    ///   every hit and KOs the first opponent it touches (see LethalBatHit, UpdateLethalPlayer);
+    /// - otherwise: players in front of the bat during the swing are launched (strength = room rule "Bat strength");
     /// - enemies and ice blocks in front of the bat are knocked away (like in a Bob-omb explosion);
     /// - nobody takes damage otherwise.
     /// The bat logic itself (UpdateBat) is also used by the "Bat" powerup, see SpecialPowerupSystem.
@@ -20,6 +22,7 @@ namespace Quantum {
             public bool IgnoreKnockbackImmunity;  // a player already flying from a hit can be hit again right away
             public bool UseTeamAttackRule;        // true = follow the room's "Team attack" rule, false = never hit teammates
             public SmashBrosGamemode Smash;       // Smash Bros: hits add % and launch further with more % (null otherwise)
+            public bool NoPlayerHits;             // Triple T lethal ball: the bat only hits the ball (and enemies)
         }
 
         public override bool StartEnabled => false;
@@ -60,7 +63,17 @@ namespace Quantum {
                 UpdateSkyItems(f, smash);
             }
 
+            // Lethal ball (Triple T): the bat doesn't touch players, only the ball does
+            bool lethal = gamemode.IsLethal;
+            settings.NoPlayerHits = lethal;
+
             foreach ((var entity, var mario) in f.Unsafe.GetComponentBlockIterator<MarioPlayer>()) {
+                if (lethal && UpdateLethalPlayer(f, gamemode, entity, mario)) {
+                    continue; // frozen (hit pause) or about to be KO: no action, the swing is paused too
+                }
+                if (smash == null && gamemode.AirJump) {
+                    UpdateAirJump(f, gamemode, entity, mario);
+                }
                 bool canSwing = true;
                 if (smash != null) {
                     UpdateSmash(f, smash, entity, mario);
@@ -89,6 +102,10 @@ namespace Quantum {
             EntityRef lost = EntityRef.None;
             foreach ((var ballEntity, var ball) in f.Unsafe.GetComponentBlockIterator<TripleTBall>()) {
                 balls++;
+                if (ball->HitstopFrames > 0) {
+                    ball->HitstopFrames--; // hit pause: frozen in the air, touches nobody
+                    continue;
+                }
                 if (!MoveBall(f, gamemode, stage, ballEntity, ball)) {
                     lost = ballEntity; // destroyed after the loop
                     continue;
@@ -117,10 +134,14 @@ namespace Quantum {
         private static bool MoveBall(Frame f, TripleTGamemode gamemode, VersusStageData stage, EntityRef entity, TripleTBall* ball) {
             var transform = f.Unsafe.GetPointer<Transform2D>(entity);
             FP radius = gamemode.BallRadius;
-            bool live = f.Exists(ball->Owner);
+            bool live = f.Exists(ball->Owner) && !ball->Bunted; // a bunted ball falls like a neutral one
 
             if (live) {
-                if (++ball->LiveFrames > FPMath.RoundToInt(gamemode.BallLiveSeconds * f.UpdateRate)) {
+                // Lethal ball: flies until it hits someone, never slows down
+                if (gamemode.IsLethal && gamemode.LethalHoming) {
+                    HomeIn(f, gamemode, entity, ball);
+                }
+                if (!gamemode.IsLethal && ++ball->LiveFrames > FPMath.RoundToInt(gamemode.BallLiveSeconds * f.UpdateRate)) {
                     // Nobody hit: back to a harmless falling ball
                     ball->Owner = EntityRef.None;
                     ball->Rally = 0;
@@ -207,8 +228,9 @@ namespace Quantum {
         private static void BallPlayerContacts(Frame f, TripleTGamemode gamemode, in BatSettings settings, EntityRef ballEntity, TripleTBall* ball) {
             FPVector2 ballPos = f.Unsafe.GetPointer<Transform2D>(ballEntity)->Position;
             FP radius = gamemode.BallRadius;
-            bool live = f.Unsafe.TryGetPointer(ball->Owner, out MarioPlayer* owner);
+            bool live = f.Unsafe.TryGetPointer(ball->Owner, out MarioPlayer* owner) && !ball->Bunted;
             bool teams = f.Global->Rules.TeamsEnabled;
+            bool lethal = gamemode.IsLethal;
 
             foreach ((var entity, var mario) in f.Unsafe.GetComponentBlockIterator<MarioPlayer>()) {
                 if (mario->IsDead || mario->IsRespawning || f.Exists(mario->CurrentPipe)) {
@@ -232,6 +254,55 @@ namespace Quantum {
                 }
                 if (entity == ball->Owner || (teams && mario->GetTeam(f) == owner->GetTeam(f))) {
                     continue;
+                }
+
+                if (lethal) {
+                    // One hit = KO: the victim freezes (longer the faster the ball was), then dies
+                    if (!f.Unsafe.TryGetPointer(entity, out BatSwinger* victim)) {
+                        f.Add<BatSwinger>(entity);
+                        victim = f.Unsafe.GetPointer<BatSwinger>(entity);
+                    }
+                    if (victim->DeathFrames > 0 || victim->HitstopFrames > 0 || mario->DamageInvincibilityFrames > 0 || mario->IsStarmanInvincible) {
+                        continue; // already KO / already hit / just respawned: the ball goes through
+                    }
+                    int hitMode = f.Global->Rules.TripleTHitMode;
+                    int freeze;
+                    if (hitMode == 0) {
+                        // K.O.
+                        freeze = System.Math.Clamp(gamemode.LethalKillHitstop + FPMath.RoundToInt(ball->Speed / 2), 1, 255);
+                        victim->DeathFrames = (byte) freeze;
+                        victim->HitstopFrames = 0;
+                    } else {
+                        // Launch: stronger the faster the ball was (and, with %, the more damage the victim has)
+                        FP speedT = gamemode.LethalMaxSpeed > 0 ? FPMath.Clamp01(ball->Speed / gamemode.LethalMaxSpeed) : 0;
+                        FP power = gamemode.LethalLaunchMin + (gamemode.LethalLaunchMax - gamemode.LethalLaunchMin) * speedT;
+                        if (hitMode == 2) {
+                            mario->SmashDamage = FPMath.Min(mario->SmashDamage + gamemode.LethalDamagePercent * (1 + speedT), gamemode.LethalMaxDamagePercent);
+                            power *= gamemode.LethalKnockbackBase + mario->SmashDamage / 100 * gamemode.LethalKnockbackGrowth;
+                        }
+                        // Away from the ball, always a bit upward
+                        int side = ball->Velocity.X != 0 ? (ball->Velocity.X > 0 ? 1 : -1) : (diff.X < 0 ? -1 : 1);
+                        victim->LaunchVelocity = new FPVector2(settings.LaunchSpeedX * side * power, settings.LaunchSpeedY * power);
+                        freeze = System.Math.Clamp(gamemode.LethalLaunchHitstop + FPMath.RoundToInt(ball->Speed / 4), 1, 255);
+                        victim->HitstopFrames = (byte) freeze;
+                        mario->UsedAirJump = false; // getting hit gives the air jump back (like Smash)
+                    }
+                    victim->DeathAttacker = ball->Owner;
+                    victim->SwingFrames = 0;
+                    victim->Charging = false;
+                    physics->Velocity = FPVector2.Zero;
+                    ball->HitstopFrames = (byte) freeze;
+                    f.Events.TripleTBallHitPlayer(ballEntity, entity, ballPos, ball->Rally, hitMode == 0, ball->Speed);
+
+                    // Then the ball pops up, harmless, back to the base speed
+                    int away = ball->Velocity.X != 0 ? (ball->Velocity.X > 0 ? -1 : 1) : (diff.X < 0 ? 1 : -1);
+                    ball->Velocity = new FPVector2(away * 2, 6);
+                    ball->Owner = EntityRef.None;
+                    ball->Bunted = false;
+                    ball->Target = EntityRef.None;
+                    ball->Rally = 0;
+                    ball->Speed = 0;
+                    return;
                 }
 
                 // Smash Bros shield: the ball bounces off
@@ -265,7 +336,7 @@ namespace Quantum {
                 if (settings.Smash != null) {
                     settings.Smash.StartHitlag(f, entity, mario, ball->Owner, launch);
                 }
-                f.Events.TripleTBallHitPlayer(ballEntity, entity, ballPos, ball->Rally);
+                f.Events.TripleTBallHitPlayer(ballEntity, entity, ballPos, ball->Rally, false, ball->Speed);
 
                 // The ball bounces off the player, harmless again
                 ball->Velocity = new FPVector2(-direction * 2, 4);
@@ -300,6 +371,11 @@ namespace Quantum {
                     bat->Hits[bat->HitCount++] = ballEntity;
                 }
 
+                if (gamemode.IsLethal) {
+                    LethalBatHit(f, gamemode, entity, mario, bat, ballEntity, ball, ballPos);
+                    continue;
+                }
+
                 bool rally = f.Exists(ball->Owner) && ball->Speed > 0;
                 ball->Speed = rally ? FPMath.Min(ball->Speed + gamemode.BallSpeedPerHit, gamemode.BallMaxSpeed) : gamemode.BallBaseSpeed;
                 ball->Rally = (byte) System.Math.Min(ball->Rally + 1, 255);
@@ -311,8 +387,226 @@ namespace Quantum {
                 FPVector2 aim = input.Up.IsDown ? new FPVector2(1, 1) : input.Down.IsDown ? new FPVector2(1, -FP._0_75) : new FPVector2(1, FP._0_20);
                 aim = aim.Normalized;
                 ball->Velocity = new FPVector2(aim.X * (mario->FacingRight ? 1 : -1), aim.Y) * ball->Speed;
-                f.Events.TripleTBallBatted(ballEntity, entity, ballPos, ball->Rally);
+                f.Events.TripleTBallBatted(ballEntity, entity, ballPos, ball->Rally, 0, ball->Speed);
             }
+        }
+
+        /// <summary>
+        /// Lethal ball: the bat hits the ball. Kind of hit from the input:
+        /// - straight ahead (nothing held), up (up held);
+        /// - smash: down held in the air = spiked down, extra speed;
+        /// - bunt: down held on the ground = soft pop up, harmless, the speed is kept for the next hit;
+        /// - perfect counter: an opponent's ball hit right at the start of the swing = extra speed;
+        /// - super hit: when the special meter is full (one point per hit) = big speed boost and a long freeze.
+        /// The batter and the ball freeze for a moment (longer the faster the ball), then it flies straight.
+        /// </summary>
+        private static void LethalBatHit(Frame f, TripleTGamemode gamemode, EntityRef entity, MarioPlayer* mario, BatSwinger* bat,
+            EntityRef ballEntity, TripleTBall* ball, FPVector2 ballPos) {
+
+            Input input = mario->PlayerRef.IsValid ? *f.GetPlayerInput(mario->PlayerRef) : default;
+            int facing = mario->FacingRight ? 1 : -1;
+            FP previous = ball->Speed;
+            byte kind;
+
+            if (input.Down.IsDown && f.Unsafe.GetPointer<PhysicsObject>(entity)->IsTouchingGround) {
+                // Bunt
+                ball->Bunted = true;
+                ball->Owner = entity;
+                ball->Target = EntityRef.None;
+                ball->Velocity = new FPVector2(facing * FP._1_50, 7);
+                ball->HitstopFrames = 3;
+                bat->HitstopFrames = 3;
+                f.Events.TripleTBallBatted(ballEntity, entity, ballPos, ball->Rally, 2, previous);
+                return;
+            }
+
+            bool incoming = f.Exists(ball->Owner) && ball->Owner != entity && !ball->Bunted;
+            FP speed = previous > 0
+                ? previous * gamemode.LethalSpeedMultiplier + gamemode.LethalSpeedBonus
+                : gamemode.LethalBaseSpeed;
+            FP cap = gamemode.LethalMaxSpeed;
+            FPVector2 aim;
+            if (input.Down.IsDown) {
+                kind = 1; // smash (in the air)
+                aim = new FPVector2(1, -1);
+                speed *= gamemode.LethalSmashBonus;
+            } else if (input.Up.IsDown) {
+                kind = 0;
+                aim = new FPVector2(1, 1);
+            } else {
+                kind = 0;
+                aim = new FPVector2(1, 0);
+            }
+            if (incoming && bat->SwingFrames <= gamemode.HitStartFrame + 1) {
+                kind = 3; // perfect counter
+                speed *= gamemode.LethalPerfectBonus;
+            }
+            bool super = bat->Special >= gamemode.LethalSpecialHits;
+            if (super) {
+                kind = 4;
+                speed *= gamemode.LethalSuperBonus;
+                cap *= gamemode.LethalSuperBonus;
+                bat->Special = 0;
+            } else {
+                bat->Special++;
+            }
+            speed = FPMath.Min(speed, cap);
+
+            ball->Speed = speed;
+            ball->Owner = entity;
+            ball->Bunted = false;
+            ball->Rally = (byte) System.Math.Min(ball->Rally + 1, 255);
+            ball->LiveFrames = 0;
+            aim = aim.Normalized;
+            ball->Velocity = new FPVector2(aim.X * facing, aim.Y) * speed;
+            ball->Target = gamemode.LethalHoming ? FindTarget(f, entity, ballPos) : EntityRef.None;
+
+            // Hit pause: longer the faster the ball goes (time to see it coming)
+            int freeze = FPMath.RoundToInt(gamemode.LethalHitstopBase + speed * gamemode.LethalHitstopPerSpeed);
+            if (super) {
+                freeze *= 2;
+            }
+            freeze = System.Math.Clamp(freeze, 2, 60);
+            ball->HitstopFrames = (byte) freeze;
+            bat->HitstopFrames = (byte) freeze;
+            f.Events.TripleTBallBatted(ballEntity, entity, ballPos, ball->Rally, kind, speed);
+        }
+
+        /// <summary>Lethal ball: the nearest opponent of the batter that can be hit (alive, not a teammate).</summary>
+        private static EntityRef FindTarget(Frame f, EntityRef batter, FPVector2 from) {
+            bool teams = f.Global->Rules.TeamsEnabled;
+            byte? team = f.Unsafe.TryGetPointer(batter, out MarioPlayer* batterMario) ? batterMario->GetTeam(f) : null;
+            EntityRef best = EntityRef.None;
+            FP bestDistance = FP.UseableMax;
+            foreach ((var entity, var mario) in f.Unsafe.GetComponentBlockIterator<MarioPlayer>()) {
+                if (entity == batter || mario->IsDead || mario->IsRespawning || (teams && team.HasValue && mario->GetTeam(f) == team)) {
+                    continue;
+                }
+                if (f.Unsafe.TryGetPointer(entity, out BatSwinger* bat) && bat->DeathFrames > 0) {
+                    continue; // already KO
+                }
+                QuantumUtils.UnwrapWorldLocations(f, from, f.Unsafe.GetPointer<Transform2D>(entity)->Position, out FPVector2 a, out FPVector2 b);
+                FP distance = (b - a).SqrMagnitude;
+                if (distance < bestDistance) {
+                    bestDistance = distance;
+                    best = entity;
+                }
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// Lethal ball: turns toward its target (the middle of their body) at the same speed, so the targeted player must
+        /// hit it back. A target that died / left gets replaced by the nearest other opponent.
+        /// </summary>
+        private static void HomeIn(Frame f, TripleTGamemode gamemode, EntityRef ballEntity, TripleTBall* ball) {
+            FPVector2 ballPos = f.Unsafe.GetPointer<Transform2D>(ballEntity)->Position;
+            if (!f.Unsafe.TryGetPointer(ball->Target, out MarioPlayer* target) || target->IsDead || target->IsRespawning) {
+                ball->Target = FindTarget(f, ball->Owner, ballPos);
+                if (!f.Unsafe.TryGetPointer(ball->Target, out target)) {
+                    return; // nobody left: flies straight
+                }
+            }
+            var targetTransform = f.Unsafe.GetPointer<Transform2D>(ball->Target);
+            var shape = f.Unsafe.GetPointer<PhysicsCollider2D>(ball->Target)->Shape;
+            QuantumUtils.UnwrapWorldLocations(f, ballPos, targetTransform->Position + shape.Centroid, out FPVector2 a, out FPVector2 b);
+            FPVector2 toTarget = b - a;
+            FP speed = ball->Velocity.Magnitude;
+            if (toTarget.SqrMagnitude < FP._0_01 || speed < FP._0_10) {
+                return;
+            }
+            FPVector2 current = ball->Velocity / speed;
+            FPVector2 wanted = toTarget.Normalized;
+            FPVector2 turned = current + (wanted - current) * FPMath.Clamp01(gamemode.LethalHomingStrength * f.DeltaTime);
+            if (turned.SqrMagnitude < FP._0_01) {
+                turned = wanted; // exactly opposite: just face it
+            }
+            ball->Velocity = turned.Normalized * speed;
+        }
+
+        /// <summary>
+        /// Triple T double jump (like Smash Bros): one extra jump in the air, refreshed on the ground, on walls and in water.
+        /// </summary>
+        private static void UpdateAirJump(Frame f, TripleTGamemode gamemode, EntityRef entity, MarioPlayer* mario) {
+            var physics = f.Unsafe.GetPointer<PhysicsObject>(entity);
+            if (physics->IsTouchingGround || mario->IsWallsliding || physics->IsUnderwater) {
+                mario->UsedAirJump = false;
+                return;
+            }
+            if (mario->UsedAirJump || !mario->PlayerRef.IsValid || mario->IsDead || mario->IsRespawning) {
+                return;
+            }
+            Input input = *f.GetPlayerInput(mario->PlayerRef);
+            // The normal jump code (MarioPlayerSystem, earlier this frame) leaves JumpBufferFrames > 0 when the press
+            // couldn't make a normal jump (in the air, no coyote time).
+            if (!input.Jump.WasPressed || mario->JumpBufferFrames == 0
+                || mario->IsInKnockback || mario->IsGroundpounding || mario->IsDrilling || mario->IsPropellerFlying
+                || mario->WalljumpFrames > 0 || f.Exists(mario->CurrentPipe) || f.Exists(mario->HeldEntity)
+                || mario->MegaMushroomStartFrames > 0 || f.Unsafe.GetPointer<Freezable>(entity)->IsFrozen(f)) {
+                return;
+            }
+            var physicsInfo = f.FindAsset(mario->PhysicsAsset);
+            mario->JumpBufferFrames = 0;
+            mario->IsSpinnerFlying = false;
+            physics->Velocity.Y = physicsInfo.JumpVelocity * gamemode.AirJumpVelocityMultiplier;
+            mario->UsedAirJump = true;
+            mario->JumpState = JumpState.DoubleJump;
+            f.Events.MarioPlayerJumped(entity, mario->CurrentPowerupState, JumpState.DoubleJump, false, false);
+        }
+
+        /// <summary>
+        /// Lethal ball: hit pause, pending KO / launch of a player, blast zones ("Ball hit" rule = Launch / Launch + %).
+        /// True = frozen this frame (no movement, no swing).
+        /// </summary>
+        private static bool UpdateLethalPlayer(Frame f, TripleTGamemode gamemode, EntityRef entity, MarioPlayer* mario) {
+            f.Unsafe.TryGetPointer(entity, out BatSwinger* bat);
+            if (mario->IsDead || mario->IsRespawning) {
+                if (bat != null) {
+                    bat->DeathFrames = 0;
+                    bat->HitstopFrames = 0;
+                    bat->LaunchVelocity = FPVector2.Zero;
+                }
+                mario->SmashDamage = 0; // new life: back to 0%
+                return false;
+            }
+
+            // Launch modes: launched (or fell) too far = lose a life
+            if (f.Global->Rules.TripleTHitMode != 0) {
+                var stage = f.FindAsset<VersusStageData>(f.Map.UserAsset);
+                FPVector2 pos = f.Unsafe.GetPointer<Transform2D>(entity)->Position;
+                if ((!stage.IsWrappingLevel && (pos.X < stage.StageWorldMin.X - gamemode.LethalBlastZoneSide || pos.X > stage.StageWorldMax.X + gamemode.LethalBlastZoneSide))
+                    || (!stage.IsVerticalWrappingLevel && (pos.Y > stage.StageWorldMax.Y + gamemode.LethalBlastZoneTop || pos.Y < stage.StageWorldMin.Y - gamemode.LethalBlastZoneBottom))) {
+                    f.Events.MorePowerupUsed(entity, PowerupState.BobombPower, pos); // KO "boom"
+                    mario->Death(f, entity, false, true, bat != null && f.Exists(bat->DeathAttacker) ? bat->DeathAttacker : entity);
+                    return true;
+                }
+            }
+
+            if (bat == null) {
+                return false;
+            }
+            var physics = f.Unsafe.GetPointer<PhysicsObject>(entity);
+            if (bat->DeathFrames > 0) {
+                physics->Velocity = FPVector2.Zero;
+                if (--bat->DeathFrames == 0) {
+                    mario->Death(f, entity, false, true, bat->DeathAttacker);
+                }
+                return true;
+            }
+            if (bat->HitstopFrames > 0) {
+                physics->Velocity = FPVector2.Zero;
+                if (--bat->HitstopFrames == 0 && bat->LaunchVelocity != FPVector2.Zero) {
+                    // End of the hit pause of a player hit by the ball: launched
+                    FPVector2 launch = bat->LaunchVelocity;
+                    bat->LaunchVelocity = FPVector2.Zero;
+                    mario->DoKnockback(f, entity, launch.X < 0, 0, KnockbackStrength.Groundpound, bat->DeathAttacker,
+                        bypassDamageInvincibility: true, ignoreInvincibleStates: true, ignoreKnockbackImmunity: true);
+                    physics->Velocity = launch;
+                    return false;
+                }
+                return true;
+            }
+            return false;
         }
 
         /// <summary>
@@ -935,6 +1229,9 @@ namespace Quantum {
             FPVector2 boxCenter = transform->Position + shape.Centroid + new FPVector2((shape.Box.Extents.X + halfRange) * direction, 0);
 
             foreach ((var otherEntity, var other) in f.Unsafe.GetComponentBlockIterator<MarioPlayer>()) {
+                if (settings.NoPlayerHits) {
+                    break; // lethal ball: only the ball can hurt
+                }
                 if (otherEntity == entity
                     || other->IsDead
                     || other->IsRespawning

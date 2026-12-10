@@ -297,10 +297,15 @@ namespace NSMB.UI.Game {
 
         // Smash Bros damage %, or -1 outside of that gamemode.
         private unsafe int GetSmashPercent(Frame f, MarioPlayer* mario) {
-            if (f.Global->GameState != GameState.Playing || mario->IsDead || mario->IsRespawning || !(SmashBrosGamemode.IsSmashActive(f) || BombSmashGamemode.IsActive(f))) {
-                return -1; // (Bomb Smash: cumulative knockback %)
+            if (f.Global->GameState != GameState.Playing || mario->IsDead || mario->IsRespawning || !(SmashBrosGamemode.IsSmashActive(f) || BombSmashGamemode.IsActive(f) || IsTripleTPercent(f))) {
+                return -1; // (Bomb Smash: cumulative knockback %, Triple T: "Ball hit" rule = Launch + %)
             }
             return Mathf.FloorToInt(mario->SmashDamage.AsFloat);
+        }
+
+        private static unsafe bool IsTripleTPercent(Frame f) {
+            return f.Global->Rules.TripleTHitMode == 2
+                && f.TryFindAsset(f.Global->Rules.Gamemode, out GamemodeAsset asset) && asset is TripleTGamemode tripleT && tripleT.IsLethal;
         }
 
         // Bomb Smash special bomb (BombSmashGamemode.SpecialBombType), colored like the bomb itself.

@@ -82,7 +82,8 @@ namespace NSMB.Entities.Player {
             rect.offsetMin = rect.offsetMax = Vector2.zero;
             text.alignment = TextAlignmentOptions.Center;
             text.fontSize = 140;
-            text.fontStyle = FontStyles.Bold;
+            text.fontStyle = FontStyles.Normal; // no fake bold: it fills the letters of the pixel font
+            text.characterSpacing = 4;
             text.textWrappingMode = TextWrappingModes.NoWrap;
             text.raycastTarget = false;
             // The game's font (same look as the rest of the UI)
@@ -168,7 +169,9 @@ namespace NSMB.Entities.Player {
             source.PlayOneShot(sound);
         }
 
-        private void Show(string message, Color color, float duration, float pop) {
+        private void Show(string message, Color color, float duration, float pop, float yOffset = 0) {
+            text.rectTransform.anchoredPosition = new Vector2(0, yOffset);
+            shadow.rectTransform.anchoredPosition = new Vector2(8, yOffset - 8);
             text.text = message;
             shadow.text = message;
             showColor = color;
@@ -203,6 +206,7 @@ namespace NSMB.Entities.Player {
             to.alignment = from.alignment;
             to.fontSize = from.fontSize;
             to.fontStyle = from.fontStyle;
+            to.characterSpacing = from.characterSpacing;
             to.textWrappingMode = from.textWrappingMode;
             to.raycastTarget = false;
             to.font = from.font;
@@ -326,7 +330,7 @@ namespace NSMB.Entities.Player {
                 return;
             }
             StartCoroutine(ShowStatsLater(5.8f)); // when the results screen comes in (ResultsHandler: 5.5 s)
-            Show("GAME !", Color.white, 2.6f, 2.4f);
+            Show("GAME !", Color.white, 2.6f, 2.4f, -260); // below the game's own result text
             PlaySfx(SoundEffect.UI_Countdown_1);
 
             // Ended on a KO: slow motion + zoom on it

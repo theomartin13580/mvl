@@ -469,6 +469,16 @@ namespace NSMB.Entities.Player {
                 spread = 110;
             }
 
+            // Flaming swing crescent along the launch, and a comic impact star on the victim
+            float slashSize = e.Deadly ? 3.4f : 1.6f + strength * 1.2f;
+            SmashVfx.Quad("Slash", SmashVfx.GetSlashTexture(), false, pos + new Vector3(0, 0, -0.05f), angle + 180f, Color.white,
+                new Vector3(slashSize * 0.7f, slashSize * 0.9f, 1), new Vector3(slashSize * 1.15f, slashSize * 1.1f, 1), e.Deadly ? 0.24f : 0.16f);
+            if (e.Deadly || strength > 0.35f) {
+                float starSize = e.Deadly ? 2.4f : 0.9f + strength * 0.8f;
+                SmashVfx.Quad("ImpactStar", SmashVfx.GetImpactStarTexture(), false, pos + new Vector3(0, 0, -0.1f), Random.Range(0f, 360f), Color.white,
+                    Vector3.one * starSize * 0.5f, Vector3.one * starSize, e.Deadly ? 0.16f : 0.11f, spin: Random.Range(-90f, 90f));
+            }
+
             if (e.Deadly) {
                 Color hot = new(1f, 0.45f, 0.1f, 1f);
                 SmashVfx.Glow(pos, new Color(1f, 0.6f, 0.2f, 1f), 0.4f, 2.6f, 0.22f);
@@ -477,7 +487,7 @@ namespace NSMB.Entities.Player {
                 SmashVfx.Burst(pos, 22, new Color(1f, 0.95f, 0.5f), hot, 7, 15, 0.12f, 0.22f, 0.2f, 0.4f, angle, spread, stretched: true, drag: 0.15f);
                 SmashVfx.Burst(pos, 8, Color.white, new Color(1f, 0.8f, 0.4f), 2, 5, 0.25f, 0.45f, 0.25f, 0.45f);
                 parent.PlaySound(SoundEffect.World_Starcoin_Collect); // "ding": this one can KO
-                SmashImpactFrame.Play(new Vector3(pos.x, pos.y, 0)); // full-screen burst for a split second
+                SmashImpactFrame.Play(new Vector3(pos.x, pos.y, 0), strength); // full-screen comic burst for a split second
                 GameVisualFx.Pulse(0.6f);
             } else {
                 SmashVfx.Glow(pos, new Color(1f, 1f, 0.85f, 0.9f), 0.3f, 1.2f + strength * 1.2f, 0.14f);

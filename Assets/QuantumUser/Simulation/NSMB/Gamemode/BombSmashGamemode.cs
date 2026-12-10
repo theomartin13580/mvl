@@ -31,9 +31,13 @@ namespace Quantum {
         public FP BlastKnockbackGrowth = FP._0_75;   // launch x (1 + % / 100 x growth)
         public FP MaxBlastPercent = 300;
 
-        [UnityEngine.Header("Thrown bombs bounce on the ground")]
-        public FP BounceMinFallSpeed = 3;
-        public FP BounceFactor = FP._0_50;           // speed kept after a bounce
+        [UnityEngine.Header("Thrown bombs: small bounces, stop quickly, explode on a direct hit")]
+        public FP BounceMinFallSpeed = 4;
+        public FP BounceFactor = FP._0_25;           // speed kept after a bounce on the ground
+        public FP GroundFriction = FP._0_75 + FP._0_10; // horizontal speed kept per frame on the ground (lower = stops faster)
+        public FP WallBounceFactor = FP._0_25 + FP._0_10; // horizontal speed kept when bouncing off a wall
+        public bool ExplodeOnPlayerContact = true;   // a flying bomb that touches an opponent explodes right away
+        public FP ContactMinSpeed = 2;               // ...if it moves at least this fast (a bomb lying on the ground is a trap)
 
         [UnityEngine.Header("Chain reaction: a blast sets off the bombs around it")]
         public bool ChainReaction = true;

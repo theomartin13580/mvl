@@ -10,6 +10,12 @@ component BatSwinger {
 	bool Charging;
 	byte ChargeFrames;
 	FP SwingPower; // damage / launch multiplier of the current swing (0 = 1)
+	// Triple T "lethal ball" mode (see TripleTSystem): hit pause, pending death, special meter
+	byte HitstopFrames;      // frozen in place (hitting the ball / being hit by it)
+	byte DeathFrames;        // hit by the ball: dies when this reaches 0
+	EntityRef DeathAttacker;
+	FPVector2 LaunchVelocity; // Triple T "Launch" hit mode: applied at the end of the hit pause
+	byte Special;            // special meter (one per hit), full = the next hit is a super hit
 }
 
 event BatSwung {
@@ -28,6 +34,9 @@ component TripleTBall {
 	byte Rally;          // hits in a row without hitting a player
 	ushort LiveFrames;   // frames since it was batted
 	ushort StuckFrames;  // frames spent inside the ground (destroyed if too long)
+	byte HitstopFrames;  // lethal mode: frozen for a moment when batted / when it hits someone
+	bool Bunted;         // lethal mode: softly popped up, harmless, keeps its speed for the next hit
+	EntityRef Target;    // lethal mode: the opponent the ball homes in on (who must hit it back)
 }
 
 global {
@@ -39,6 +48,8 @@ event TripleTBallBatted {
 	EntityRef Batter;
 	FPVector2 Position;
 	byte Rally;
+	byte Kind;   // 0 normal, 1 smash (spike), 2 bunt, 3 perfect counter, 4 super hit
+	FP Speed;
 }
 
 event TripleTBallHitPlayer {
@@ -46,6 +57,8 @@ event TripleTBallHitPlayer {
 	EntityRef Victim;
 	FPVector2 Position;
 	byte Rally;
+	bool Lethal; // lethal mode: the victim is KO
+	FP Speed;
 }
 
 event TripleTBallBounced {

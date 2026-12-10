@@ -96,10 +96,24 @@ namespace Quantum {
                     || !f.Unsafe.TryGetPointer(entity, out PhysicsObject* physics)) {
                     continue;
                 }
-                // Bounce
+                // Bounce (small)
                 if (physics->IsTouchingGround && physics->PreviousFrameVelocity.Y < -gamemode.BounceMinFallSpeed) {
                     physics->Velocity.Y = -physics->PreviousFrameVelocity.Y * gamemode.BounceFactor;
                     physics->IsTouchingGround = false;
+                } else if (physics->IsTouchingGround) {
+                    // Stops quickly once on the ground (the Bob-omb's own friction lets it slide far)
+                    physics->Velocity.X *= gamemode.GroundFriction;
+                }
+                // Walls: BobombSystem sends it back at full speed, absorb most of it
+                if (physics->IsTouchingLeftWall || physics->IsTouchingRightWall) {
+                    physics->Velocity.X *= gamemode.WallBounceFactor;
+                }
+
+                // Direct hit: a flying bomb explodes as soon as it touches an opponent
+                if (gamemode.ExplodeOnPlayerContact && bobomb->CurrentDetonationFrames > 1
+                    && physics->Velocity.SqrMagnitude >= gamemode.ContactMinSpeed * gamemode.ContactMinSpeed
+                    && TouchesOpponent(f, entity, holdable->PreviousHolder)) {
+                    bobomb->CurrentDetonationFrames = 1; // explodes next frame (BobombSystem)
                 }
             }
 
@@ -117,6 +131,41 @@ namespace Quantum {
                         (ushort) (gamemode.ClusterFuseFrames + j * 6), radius);
                 }
             }
+        }
+
+        /// <summary>
+        /// A bomb overlaps an opponent of its thrower (not the thrower, not a teammate, not someone stomping it from above:
+        /// that's the "send it back" move).
+        /// </summary>
+        private static bool TouchesOpponent(Frame f, EntityRef bomb, EntityRef thrower) {
+            var bombTransform = f.Unsafe.GetPointer<Transform2D>(bomb);
+            if (!f.Unsafe.TryGetPointer(bomb, out PhysicsCollider2D* bombCollider)) {
+                return false;
+            }
+            FPVector2 bombCenter = bombTransform->Position + bombCollider->Shape.Centroid;
+            FPVector2 bombExtents = bombCollider->Shape.Box.Extents;
+            bool teams = f.Global->Rules.TeamsEnabled;
+            byte? throwerTeam = f.Unsafe.TryGetPointer(thrower, out MarioPlayer* throwerMario) ? throwerMario->GetTeam(f) : null;
+
+            foreach ((var entity, var mario) in f.Unsafe.GetComponentBlockIterator<MarioPlayer>()) {
+                if (entity == thrower || mario->IsDead || mario->IsRespawning || f.Exists(mario->CurrentPipe)
+                    || (teams && throwerTeam.HasValue && mario->GetTeam(f) == throwerTeam)) {
+                    continue;
+                }
+                var transform = f.Unsafe.GetPointer<Transform2D>(entity);
+                var shape = f.Unsafe.GetPointer<PhysicsCollider2D>(entity)->Shape;
+                QuantumUtils.UnwrapWorldLocations(f, bombCenter, transform->Position + shape.Centroid, out FPVector2 b, out FPVector2 p);
+                FPVector2 diff = p - b;
+                if (FPMath.Abs(diff.X) > shape.Box.Extents.X + bombExtents.X || FPMath.Abs(diff.Y) > shape.Box.Extents.Y + bombExtents.Y) {
+                    continue;
+                }
+                // Coming down on top of the bomb: let the stomp / send-back happen
+                if (diff.Y > shape.Box.Extents.Y && f.Unsafe.GetPointer<PhysicsObject>(entity)->Velocity.Y <= 0) {
+                    continue;
+                }
+                return true;
+            }
+            return false;
         }
 
         private static EntityRef SpawnBomb(Frame f, AssetRef<EntityPrototype> prototype, FPVector2 position, FPVector2 velocity,

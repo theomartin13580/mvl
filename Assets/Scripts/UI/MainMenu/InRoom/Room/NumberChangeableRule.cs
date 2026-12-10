@@ -90,6 +90,9 @@ namespace NSMB.UI.MainMenu.Submenus.InRoom {
             case CommandChangeRules.Rules.SmashChargedSwing:
                 cmd.SmashChargedSwing = (int) value;
                 break;
+            case CommandChangeRules.Rules.TripleTHitMode:
+                cmd.TripleTHitMode = (int) value;
+                break;
             }
 
             QuantumGame game = QuantumRunner.DefaultGame;

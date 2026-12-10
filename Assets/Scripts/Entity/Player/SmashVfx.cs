@@ -407,6 +407,117 @@ namespace NSMB.Entities.Player {
             return tex;
         }
 
+        private static Texture2D impactStarTexture, slashTexture, speedLinesTexture;
+
+        /// <summary>
+        /// Comic "impact star": a spiky burst with sharp uneven points, white core, yellow, then orange-red points and a
+        /// dark red edge.
+        /// </summary>
+        public static Texture2D GetImpactStarTexture() {
+            if (impactStarTexture) {
+                return impactStarTexture;
+            }
+            const int size = 256;
+            System.Random rng = new(777);
+            const int spikes = 15;
+            float[] spikeAngle = new float[spikes], spikeLength = new float[spikes], spikeWidth = new float[spikes];
+            for (int i = 0; i < spikes; i++) {
+                spikeAngle[i] = (i + (float) rng.NextDouble() * 0.6f) / spikes * Mathf.PI * 2;
+                spikeLength[i] = 0.55f + (float) rng.NextDouble() * 0.45f;
+                spikeWidth[i] = 0.16f + (float) rng.NextDouble() * 0.14f;
+            }
+            impactStarTexture = MakeColorTexture(size, (dx, dy) => {
+                float r = Mathf.Sqrt(dx * dx + dy * dy);
+                float a = Mathf.Atan2(dy, dx);
+                float edge = 0.3f;
+                for (int i = 0; i < spikes; i++) {
+                    float d = Mathf.Abs(Mathf.DeltaAngle(a * Mathf.Rad2Deg, spikeAngle[i] * Mathf.Rad2Deg)) * Mathf.Deg2Rad;
+                    float s = Mathf.Clamp01(1f - d / spikeWidth[i]);
+                    edge = Mathf.Max(edge, 0.3f + (spikeLength[i] - 0.3f) * s * s);
+                }
+                if (r > edge) {
+                    return new Color(0, 0, 0, 0);
+                }
+                float t = r / edge;
+                Color c = t < 0.45f ? Color.white
+                    : t < 0.7f ? Color.Lerp(Color.white, new Color(1f, 0.92f, 0.25f), (t - 0.45f) / 0.25f)
+                    : t < 0.9f ? Color.Lerp(new Color(1f, 0.92f, 0.25f), new Color(1f, 0.3f, 0.08f), (t - 0.7f) / 0.2f)
+                    : new Color(0.55f, 0.03f, 0.03f);
+                c.a = Mathf.Clamp01((edge - r) * size * 0.5f); // anti-aliased edge
+                return c;
+            });
+            return impactStarTexture;
+        }
+
+        /// <summary>Flaming swing crescent: white leading edge, then yellow, orange and red, tapered ends. Bulges toward -X.</summary>
+        public static Texture2D GetSlashTexture() {
+            if (slashTexture) {
+                return slashTexture;
+            }
+            slashTexture = MakeColorTexture(256, (dx, dy) => {
+                // Between an outer circle and an inner circle shifted toward +X
+                float outer = Mathf.Sqrt(dx * dx + dy * dy);
+                float inner = Mathf.Sqrt((dx - 0.32f) * (dx - 0.32f) + dy * dy);
+                const float outerR = 0.95f, innerR = 0.8f;
+                if (outer > outerR || inner < innerR) {
+                    return new Color(0, 0, 0, 0);
+                }
+                float fromLead = Mathf.Clamp01((outerR - outer) / 0.3f); // 0 at the leading (outer) edge
+                Color c = fromLead < 0.2f ? Color.white
+                    : fromLead < 0.5f ? Color.Lerp(Color.white, new Color(1f, 0.9f, 0.3f), (fromLead - 0.2f) / 0.3f)
+                    : Color.Lerp(new Color(1f, 0.6f, 0.15f), new Color(0.9f, 0.1f, 0.05f), (fromLead - 0.5f) / 0.5f);
+                float ends = Mathf.Clamp01((0.95f - Mathf.Abs(dy)) / 0.5f); // tapered tips
+                float aa = Mathf.Clamp01(Mathf.Min(outerR - outer, inner - innerR) * 128f); // anti-aliased edges
+                c.a = aa * Mathf.SmoothStep(0, 1, ends);
+                return c;
+            });
+            return slashTexture;
+        }
+
+        /// <summary>White radial speed lines (alpha), see-through center, stronger outward.</summary>
+        public static Texture2D GetSpeedLinesTexture() {
+            if (speedLinesTexture) {
+                return speedLinesTexture;
+            }
+            const int bins = 540;
+            System.Random rng = new(4321);
+            float[] lines = new float[bins];
+            for (int i = 0; i < bins; i++) {
+                lines[i] = Mathf.Pow((float) rng.NextDouble(), 7f) * 1.6f;
+            }
+            float[] start = new float[bins];
+            for (int i = 0; i < bins; i++) {
+                start[i] = 0.25f + (float) rng.NextDouble() * 0.35f; // each line starts at a different distance
+            }
+            speedLinesTexture = MakeColorTexture(512, (dx, dy) => {
+                float r = Mathf.Sqrt(dx * dx + dy * dy);
+                float ang = (Mathf.Atan2(dy, dx) / (Mathf.PI * 2) + 1f) % 1f;
+                int i = Mathf.Clamp((int) (ang * bins), 0, bins - 1);
+                float a = Mathf.Clamp01(lines[i] * Mathf.SmoothStep(start[i], start[i] + 0.25f, r));
+                return new Color(1, 1, 1, a);
+            });
+            return speedLinesTexture;
+        }
+
+        /// <summary>Texture from a color function of the position (-1..1 on both axes).</summary>
+        private static Texture2D MakeColorTexture(int size, System.Func<float, float, Color> color) {
+            Texture2D tex = new(size, size, TextureFormat.RGBA32, false) {
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+                name = "SmashVfx",
+            };
+            Color32[] pixels = new Color32[size * size];
+            float half = (size - 1) * 0.5f;
+            for (int y = 0; y < size; y++) {
+                for (int x = 0; x < size; x++) {
+                    pixels[y * size + x] = color((x - half) / half, (y - half) / half);
+                }
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply(false, true);
+            return tex;
+        }
+
         private static Texture2D MakeTexture(int size, System.Func<float, float> alphaFromRadius) {
             Texture2D tex = new(size, size, TextureFormat.RGBA32, false) {
                 wrapMode = TextureWrapMode.Clamp,

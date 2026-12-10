@@ -17,6 +17,10 @@ namespace NSMB.Background {
         private Vector3[] truePositions;
         private float[] halfWidths;
         private Dictionary<Camera, FPVector2> lastPositions = new();
+        private bool[] isCloud;
+        private int lastDriftFrame = -1;
+
+        public static float CloudDriftSpeed = 0.25f; // world units per second (0 = still clouds, original)
 
         public void Start() {
             Instance = this;
@@ -24,9 +28,11 @@ namespace NSMB.Background {
             children = new GameObject[transform.childCount];
             truePositions = new Vector3[transform.childCount];
             halfWidths = new float[transform.childCount];
+            isCloud = new bool[transform.childCount];
 
             for (int i = 0; i < transform.childCount; i++) {
                 children[i] = transform.GetChild(i).gameObject;
+                isCloud[i] = children[i].name.ToLowerInvariant().Contains("cloud");
 
                 Bounds bounds = default;
                 if (children[i].TryGetComponent(out BoundsContainer bc)) {
@@ -57,11 +63,19 @@ namespace NSMB.Background {
             QuantumUtils.WrappedDistance(stage, cameraTransform.position.ToFPVector2(), lastPosition, out FP xDifference);
             float absoluteDifference = cameraTransform.position.x - lastPosition.X.AsFloat;
 
+            // Clouds drift slowly with the wind (once per frame, even with several cameras)
+            bool drift = lastDriftFrame != Time.frameCount;
+            lastDriftFrame = Time.frameCount;
+
             for (int i = 0; i < children.Length; i++) {
                 GameObject obj = children[i];
                 float parallaxSpeed = 1 - Mathf.Clamp01(Mathf.Abs(-10f / obj.transform.position.z));
 
                 float difference = xDifference.AsFloat + (obj.transform.position.x - truePositions[i].x);
+                if (drift && parallaxSpeed > 0 && isCloud[i]) {
+                    // Far clouds (higher parallax) drift slower on screen
+                    difference += CloudDriftSpeed * (1.5f - parallaxSpeed) * Time.deltaTime;
+                }
 
                 if (Mathf.Abs(absoluteDifference) > 2) {
                     truePositions[i].x += ((cameraTransform.position.x > stage.StageWorldMin.X.AsFloat + (stage.TileDimensions.X * 0.25f)) ? 1 : -1) * (stage.TileDimensions.X * 0.5f);

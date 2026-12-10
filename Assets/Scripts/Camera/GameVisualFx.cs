@@ -138,6 +138,7 @@ namespace NSMB.Cameras {
         private float nextCameraSearch;
         private Mood mood = Golden;
         private GodRays godRays;
+        private ImmersionFx immersion;
         private readonly Dictionary<Camera, AtmosphereLayer> layers = new();
         private readonly List<Camera> deadCameras = new();
 
@@ -197,6 +198,7 @@ namespace NSMB.Cameras {
             volume.sharedProfile = profile;
 
             godRays = GodRays.Create(transform);
+            immersion = ImmersionFx.Create(transform);
         }
 
         private void ApplyMood(Mood newMood) {
@@ -292,6 +294,10 @@ namespace NSMB.Cameras {
             if (godRays.gameObject.activeSelf != showRays) {
                 godRays.gameObject.SetActive(showRays);
             }
+            // Ambient particles, player shadows, dust, glows, lightning
+            if (immersion.gameObject.activeSelf != showRays) {
+                immersion.gameObject.SetActive(showRays);
+            }
 
             // Shock pulse fades out quickly (unscaled: also during the slow motion)
             if (pulse > 0) {
@@ -303,7 +309,7 @@ namespace NSMB.Cameras {
         }
 
         /// <summary>Last enabled camera of a base camera's stack (the one that draws last).</summary>
-        private static Camera StackHost(Camera baseCamera, UniversalAdditionalCameraData data) {
+        internal static Camera StackHost(Camera baseCamera, UniversalAdditionalCameraData data) {
             Camera host = baseCamera;
             if (data.cameraStack != null) {
                 foreach (Camera overlay in data.cameraStack) {

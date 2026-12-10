@@ -72,6 +72,7 @@ struct GameRules {
 	int SmashDoubleJump; // 1 = on, 0 = off
 	int SmashShield; // 1 = on, 0 = off
 	int SmashChargedSwing; // 1 = on, 0 = off
+	int TripleTHitMode; // only for Triple T: what the ball does to a player. 0 = KO, 1 = launch (stronger the faster the ball), 2 = launch + % (like Smash)
 	bool StompRemovesPowerup; // being stomped by an opponent costs one bonus (never kills)
 	bool FusePowerups; // a size (small / mini / big) + up to two abilities at once, see PowerupFusion
 	bool UpgradePowerups; // collecting a power you already have upgrades it (4 fireballs, even smaller mini...), see PowerupFusion

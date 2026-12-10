@@ -84,6 +84,11 @@ namespace Quantum.Prototypes {
     public QBoolean Charging;
     public Byte ChargeFrames;
     public FP SwingPower;
+    public Byte HitstopFrames;
+    public Byte DeathFrames;
+    public MapEntityId DeathAttacker;
+    public FPVector2 LaunchVelocity;
+    public Byte Special;
     public override Boolean AddToEntity(FrameBase f, EntityRef entity, in PrototypeMaterializationContext context) {
         Quantum.BatSwinger component = default;
         Materialize((Frame)f, ref component, in context);
@@ -100,6 +105,11 @@ namespace Quantum.Prototypes {
         result.Charging = this.Charging;
         result.ChargeFrames = this.ChargeFrames;
         result.SwingPower = this.SwingPower;
+        result.HitstopFrames = this.HitstopFrames;
+        result.DeathFrames = this.DeathFrames;
+        PrototypeValidator.FindMapEntity(this.DeathAttacker, in context, out result.DeathAttacker);
+        result.LaunchVelocity = this.LaunchVelocity;
+        result.Special = this.Special;
     }
   }
   [System.SerializableAttribute()]
@@ -533,6 +543,7 @@ namespace Quantum.Prototypes {
     public Int32 SmashDoubleJump;
     public Int32 SmashShield;
     public Int32 SmashChargedSwing;
+    public Int32 TripleTHitMode;
     public QBoolean StompRemovesPowerup;
     public QBoolean FusePowerups;
     public QBoolean UpgradePowerups;
@@ -573,6 +584,7 @@ namespace Quantum.Prototypes {
         result.SmashDoubleJump = this.SmashDoubleJump;
         result.SmashShield = this.SmashShield;
         result.SmashChargedSwing = this.SmashChargedSwing;
+        result.TripleTHitMode = this.TripleTHitMode;
         result.StompRemovesPowerup = this.StompRemovesPowerup;
         result.FusePowerups = this.FusePowerups;
         result.UpgradePowerups = this.UpgradePowerups;
@@ -1145,6 +1157,9 @@ namespace Quantum.Prototypes {
     public Byte Rally;
     public UInt16 LiveFrames;
     public UInt16 StuckFrames;
+    public Byte HitstopFrames;
+    public QBoolean Bunted;
+    public MapEntityId Target;
     public override Boolean AddToEntity(FrameBase f, EntityRef entity, in PrototypeMaterializationContext context) {
         Quantum.TripleTBall component = default;
         Materialize((Frame)f, ref component, in context);
@@ -1157,6 +1172,9 @@ namespace Quantum.Prototypes {
         result.Rally = this.Rally;
         result.LiveFrames = this.LiveFrames;
         result.StuckFrames = this.StuckFrames;
+        result.HitstopFrames = this.HitstopFrames;
+        result.Bunted = this.Bunted;
+        PrototypeValidator.FindMapEntity(this.Target, in context, out result.Target);
     }
   }
   [System.SerializableAttribute()]

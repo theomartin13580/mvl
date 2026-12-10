@@ -221,6 +221,7 @@ namespace NSMB.UI.MainMenu.Submenus.InRoom {
                 CommandChangeRules.Rules.SmashDoubleJump => rules.SmashDoubleJump,
                 CommandChangeRules.Rules.SmashShield => rules.SmashShield,
                 CommandChangeRules.Rules.SmashChargedSwing => rules.SmashChargedSwing,
+                CommandChangeRules.Rules.TripleTHitMode => rules.TripleTHitMode,
                 CommandChangeRules.Rules.FusePowerups => (bool) rules.FusePowerups,
                 CommandChangeRules.Rules.StompRemovesPowerup => (bool) rules.StompRemovesPowerup,
                 CommandChangeRules.Rules.UpgradePowerups => (bool) rules.UpgradePowerups,

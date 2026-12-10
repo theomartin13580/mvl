@@ -14,9 +14,12 @@ namespace NSMB.Entities.Player {
 
         //---Swing keyframes (bat angle in screen space, degrees from "forward"; arm rotation offset)
         // Swing progress (0..1) is split into: wind-up, swing, follow-through, recovery.
-        private const float WindupEnd = 0.18f, SwingEnd = 0.45f, FollowEnd = 0.7f;
-        private const float RestAngle = 115f, WindupAngle = 160f, SwingAngle = -45f;
-        private const float RestArm = 0f, WindupArm = 35f, SwingArm = -95f;
+        // Swing progress (0..1): wind-up, short hold (anticipation), swing, follow-through, recovery (spring back to rest).
+        private const float WindupEnd = 0.16f, HoldEnd = 0.22f, SwingEnd = 0.42f, FollowEnd = 0.64f;
+        private const float RestAngle = 115f, WindupAngle = 168f, SwingAngle = -50f;
+        private const float RestArm = 0f, WindupArm = 40f, SwingArm = -100f;
+        private const float SmearStretch = 0.16f; // bat stretched along its length at the fastest point of the swing
+        private const float TurnSpeed = 14f;      // how fast the bat flips when the player turns around
 
         private const float BatLengthUnits = 1f; // mesh length at scale 1
         private const float BatSizeComparedToPlayer = 1.35f; // bat length = player height x this
@@ -30,7 +33,9 @@ namespace NSMB.Entities.Player {
         private QuantumGame game;
         private EntityRef entity;
         private MarioPlayerAnimator parent;
-        private Transform pivot, tip;
+        private Transform pivot, tip, meshObject;
+        private float facing = 1; // smoothed -1..1
+        private float idleTilt;
         private MeshRenderer meshRenderer;
         private TrailRenderer trail;
 
@@ -53,6 +58,7 @@ namespace NSMB.Entities.Player {
             Transform meshObject = new GameObject("Mesh").transform;
             meshObject.SetParent(bat.pivot, false);
             meshObject.localPosition = new Vector3(-GripOffset, 0, 0);
+            bat.meshObject = meshObject;
             meshObject.gameObject.AddComponent<MeshFilter>().sharedMesh = GetMesh();
             bat.meshRenderer = meshObject.gameObject.AddComponent<MeshRenderer>();
             bat.meshRenderer.sharedMaterials = GetMaterials(parent);
@@ -65,12 +71,14 @@ namespace NSMB.Entities.Player {
             bat.tip.localPosition = new Vector3(BatLengthUnits * 0.85f - GripOffset, 0, 0);
             bat.trail = bat.tip.gameObject.AddComponent<TrailRenderer>();
             bat.trail.sharedMaterial = GetTrailMaterial();
-            bat.trail.time = 0.12f;
-            bat.trail.minVertexDistance = 0.02f;
-            bat.trail.widthCurve = new AnimationCurve(new Keyframe(0, 0.25f), new Keyframe(1, 0f));
+            bat.trail.time = 0.1f;
+            bat.trail.minVertexDistance = 0.01f;
+            bat.trail.numCapVertices = 2;
+            // Wide at the bat, thinning quickly: reads as a swoosh arc rather than a line
+            bat.trail.widthCurve = new AnimationCurve(new Keyframe(0, 0.3f, 0, -0.2f), new Keyframe(0.35f, 0.18f), new Keyframe(1, 0f));
             bat.trail.colorGradient = new Gradient {
-                colorKeys = new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(new Color(1f, 0.9f, 0.6f), 1) },
-                alphaKeys = new[] { new GradientAlphaKey(0.8f, 0), new GradientAlphaKey(0f, 1) },
+                colorKeys = new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(new Color(1f, 0.95f, 0.85f), 1) },
+                alphaKeys = new[] { new GradientAlphaKey(0.7f, 0), new GradientAlphaKey(0.35f, 0.4f), new GradientAlphaKey(0f, 1) },
             };
             bat.trail.sortingOrder = 499;
             bat.trail.emitting = false;
@@ -107,23 +115,57 @@ namespace NSMB.Entities.Player {
 
             FindBones(model);
 
-            // Swing progress from the simulation
+            // Swing progress from the simulation, smoothed between simulation frames (the view runs at the display rate).
+            // During a hit pause the swing is frozen: no interpolation, the bat shakes instead.
             float progress = -1;
-            if (f.Unsafe.TryGetPointer(entity, out BatSwinger* swinger) && swinger->SwingFrames > 0 && swinger->SwingDuration > 0) {
-                progress = Mathf.Clamp01((swinger->SwingFrames - 1) / (float) swinger->SwingDuration);
+            bool hitstop = false;
+            if (f.Unsafe.TryGetPointer(entity, out BatSwinger* swinger)) {
+                hitstop = swinger->HitstopFrames > 0;
+                if (swinger->SwingFrames > 0 && swinger->SwingDuration > 0) {
+                    float frames = swinger->SwingFrames - 1;
+                    if (!hitstop) {
+                        frames = Mathf.Max(0, frames - 1 + game.InterpolationFactor);
+                    }
+                    progress = Mathf.Clamp01(frames / swinger->SwingDuration);
+                }
             }
-            Evaluate(progress, out float batAngle, out float armOffset, out bool emitting);
+            Evaluate(progress, out float batAngle, out float armOffset, out bool emitting, out float smear);
 
             // Smash Bros charged swing: the bat is pulled back further and shakes harder as the charge grows
             if (progress < 0 && swinger != null && swinger->Charging && SmashBrosGamemode.TryGet(f, out SmashBrosGamemode smash)) {
                 float charge = Mathf.Clamp01(swinger->ChargeFrames / (float) Mathf.Max(1, (int) smash.MaxChargeFrames));
-                batAngle = Mathf.Lerp(WindupAngle, WindupAngle + 30f, charge) + Mathf.Sin(Time.time * 60f) * (2f + charge * 6f);
-                armOffset = WindupArm;
+                float pull = EaseOut(Mathf.Clamp01(swinger->ChargeFrames / 6f)); // quick pull back at the start of the charge
+                batAngle = Mathf.Lerp(RestAngle, Mathf.Lerp(WindupAngle, WindupAngle + 30f, charge), pull)
+                    + Mathf.Sin(Time.time * 60f) * (1f + charge * charge * 7f);
+                armOffset = WindupArm * pull;
                 emitting = charge >= 1f; // fully charged: the tip trails
             }
 
+            // Idle: the bat rests loosely on the shoulder, tilting with the running speed and bobbing a little.
+            if (progress < 0 && !(swinger != null && swinger->Charging)) {
+                var physics = f.Unsafe.GetPointer<PhysicsObject>(entity);
+                float speed = Mathf.Abs(physics->Velocity.X.AsFloat);
+                float targetTilt = -Mathf.Clamp(speed * 2.5f, 0f, 18f) + (physics->IsTouchingGround ? 0f : 8f);
+                idleTilt = Mathf.Lerp(idleTilt, targetTilt, 1 - Mathf.Exp(-10f * Time.deltaTime));
+                batAngle += idleTilt + Mathf.Sin(Time.time * 4f) * 2f;
+            } else {
+                idleTilt = Mathf.Lerp(idleTilt, 0, 1 - Mathf.Exp(-10f * Time.deltaTime));
+            }
+
+            // Hit pause: the bat vibrates from the impact
+            if (hitstop) {
+                batAngle += Mathf.Sin(Time.time * 90f) * 4f;
+                smear = 0;
+            }
+
             bool right = mario->FacingRight;
-            float direction = right ? 1 : -1;
+            float targetFacing = right ? 1 : -1;
+            // Turning around: the bat flips smoothly (through the side view) instead of popping
+            facing = Mathf.MoveTowards(facing, targetFacing, TurnSpeed * Time.deltaTime);
+            if (progress >= 0) {
+                facing = targetFacing; // never during a swing: the arc must stay readable
+            }
+            float direction = targetFacing;
 
             // Swing the arm (rotation around the camera axis, so it works whatever the bone's local axes are)
             if (arm && Mathf.Abs(armOffset) > 0.01f) {
@@ -142,8 +184,11 @@ namespace NSMB.Entities.Player {
             Vector3 handPosition = hand ? hand.position : model.transform.position + new Vector3(0.15f * direction, height * 0.45f, 0);
             handPosition.z = Mathf.Min(handPosition.z, model.transform.position.z) - 0.25f;
             transform.position = handPosition;
-            transform.localScale = new Vector3(direction * scale, scale, 1);
+            float flip = Mathf.Sign(facing) * Mathf.Max(0.15f, Mathf.Abs(facing));
+            transform.localScale = new Vector3(flip * scale, scale, 1);
             pivot.localRotation = Quaternion.Euler(0, 0, batAngle);
+            // Smear: stretched along its length, slightly thinner, at the fastest point of the swing
+            meshObject.localScale = new Vector3(1 + smear * SmearStretch, 1 - smear * SmearStretch * 0.5f, 1);
 
             if (emitting && !trail.emitting) {
                 trail.Clear();
@@ -158,39 +203,59 @@ namespace NSMB.Entities.Player {
         }
 
         // progress < 0 = not swinging (resting on the shoulder)
-        private static void Evaluate(float progress, out float batAngle, out float armOffset, out bool emitting) {
+        private static void Evaluate(float progress, out float batAngle, out float armOffset, out bool emitting, out float smear) {
+            smear = 0;
             if (progress < 0) {
                 batAngle = RestAngle; armOffset = RestArm; emitting = false;
                 return;
             }
             if (progress < WindupEnd) {
+                // Wind-up: quick pull back
                 float t = EaseOut(progress / WindupEnd);
                 batAngle = Mathf.Lerp(RestAngle, WindupAngle, t);
                 armOffset = Mathf.Lerp(RestArm, WindupArm, t);
                 emitting = false;
+            } else if (progress < HoldEnd) {
+                // Anticipation: tiny extra pull, held for a moment before the release
+                float t = (progress - WindupEnd) / (HoldEnd - WindupEnd);
+                float extra = Mathf.Sin(t * Mathf.PI * 0.5f) * 6f;
+                batAngle = WindupAngle + extra;
+                armOffset = WindupArm + extra * 0.5f;
+                emitting = false;
             } else if (progress < SwingEnd) {
-                float t = EaseIn((progress - WindupEnd) / (SwingEnd - WindupEnd));
-                batAngle = Mathf.Lerp(WindupAngle, SwingAngle, t);
-                armOffset = Mathf.Lerp(WindupArm, SwingArm, t);
-                emitting = true;
+                // Swing: accelerates hard, fastest (and most stretched) at the end
+                float t = (progress - HoldEnd) / (SwingEnd - HoldEnd);
+                float eased = EaseIn(t);
+                batAngle = Mathf.Lerp(WindupAngle + 6f, SwingAngle, eased);
+                armOffset = Mathf.Lerp(WindupArm + 3f, SwingArm, eased);
+                emitting = t > 0.1f;
+                smear = Mathf.Sin(t * Mathf.PI * 0.85f + 0.15f * Mathf.PI); // peaks late in the swing
             } else if (progress < FollowEnd) {
-                // Follow-through: small overshoot, then hold
+                // Follow-through: the bat keeps going past the swing angle, decelerates, then settles
                 float t = (progress - SwingEnd) / (FollowEnd - SwingEnd);
-                float overshoot = Mathf.Sin(t * Mathf.PI) * 12f;
+                float overshoot = Mathf.Sin(EaseOut(t) * Mathf.PI) * 18f;
                 batAngle = SwingAngle - overshoot;
                 armOffset = SwingArm - overshoot * 0.5f;
-                emitting = t < 0.4f;
+                emitting = t < 0.35f;
+                smear = Mathf.Max(0, 1 - t * 3f) * 0.6f;
             } else {
-                float t = EaseInOut((progress - FollowEnd) / (1 - FollowEnd));
-                batAngle = Mathf.Lerp(SwingAngle, RestAngle, t);
-                armOffset = Mathf.Lerp(SwingArm, RestArm, t);
+                // Recovery: back onto the shoulder with a small springy settle
+                float t = (progress - FollowEnd) / (1 - FollowEnd);
+                float eased = EaseOutBack(t);
+                batAngle = Mathf.LerpUnclamped(SwingAngle, RestAngle, eased);
+                armOffset = Mathf.LerpUnclamped(SwingArm, RestArm, Mathf.Min(1, eased));
                 emitting = false;
             }
         }
 
+        private static float EaseOutBack(float t) {
+            const float c1 = 1.4f, c3 = c1 + 1;
+            float u = t - 1;
+            return 1 + c3 * u * u * u + c1 * u * u;
+        }
+
         private static float EaseOut(float t) => 1 - (1 - t) * (1 - t);
         private static float EaseIn(float t) => t * t * t;
-        private static float EaseInOut(float t) => t * t * (3 - 2 * t);
 
         private void RestoreArm() {
             if (!armModified) {

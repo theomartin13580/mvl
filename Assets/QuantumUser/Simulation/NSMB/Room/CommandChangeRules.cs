@@ -31,6 +31,7 @@ namespace Quantum {
         public int SmashDoubleJump;
         public int SmashShield;
         public int SmashChargedSwing;
+        public int TripleTHitMode;
 
         public override void Serialize(BitStream stream) {
             // Flags are 32 bits, sent as two ushorts (low, high).
@@ -74,6 +75,7 @@ namespace Quantum {
             stream.Serialize(ref SmashDoubleJump);
             stream.Serialize(ref SmashShield);
             stream.Serialize(ref SmashChargedSwing);
+            stream.Serialize(ref TripleTHitMode);
         }
 
         public unsafe void Execute(Frame f, PlayerRef sender, PlayerData* playerData) {
@@ -174,6 +176,9 @@ namespace Quantum {
             if (rulesChanges.HasFlag(Rules.SmashChargedSwing)) {
                 rules.SmashChargedSwing = SmashChargedSwing != 0 ? 1 : 0;
             }
+            if (rulesChanges.HasFlag(Rules.TripleTHitMode)) {
+                rules.TripleTHitMode = Math.Max(0, Math.Min(TripleTHitMode, 2));
+            }
 
             // Some gamemodes (e.g. Knockout) can't work with infinite lives.
             // Smash Bros with a timer and no lives = time mode (most KOs wins), see SmashBrosGamemode.IsTimeMode.
@@ -221,6 +226,7 @@ namespace Quantum {
             SmashDoubleJump = 1 << 22, // only for Smash Bros
             SmashShield = 1 << 23, // only for Smash Bros
             SmashChargedSwing = 1 << 24, // only for Smash Bros
+            TripleTHitMode = 1 << 25, // only for Triple T
         }
     }
 }

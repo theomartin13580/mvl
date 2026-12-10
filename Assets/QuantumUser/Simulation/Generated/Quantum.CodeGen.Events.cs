@@ -939,21 +939,25 @@ namespace Quantum {
         _f.AddEvent(ev);
         return ev;
       }
-      public EventTripleTBallBatted TripleTBallBatted(EntityRef Ball, EntityRef Batter, FPVector2 Position, Byte Rally) {
+      public EventTripleTBallBatted TripleTBallBatted(EntityRef Ball, EntityRef Batter, FPVector2 Position, Byte Rally, Byte Kind, FP Speed) {
         var ev = _f.Context.AcquireEvent<EventTripleTBallBatted>(EventTripleTBallBatted.ID);
         ev.Ball = Ball;
         ev.Batter = Batter;
         ev.Position = Position;
         ev.Rally = Rally;
+        ev.Kind = Kind;
+        ev.Speed = Speed;
         _f.AddEvent(ev);
         return ev;
       }
-      public EventTripleTBallHitPlayer TripleTBallHitPlayer(EntityRef Ball, EntityRef Victim, FPVector2 Position, Byte Rally) {
+      public EventTripleTBallHitPlayer TripleTBallHitPlayer(EntityRef Ball, EntityRef Victim, FPVector2 Position, Byte Rally, QBoolean Lethal, FP Speed) {
         var ev = _f.Context.AcquireEvent<EventTripleTBallHitPlayer>(EventTripleTBallHitPlayer.ID);
         ev.Ball = Ball;
         ev.Victim = Victim;
         ev.Position = Position;
         ev.Rally = Rally;
+        ev.Lethal = Lethal;
+        ev.Speed = Speed;
         _f.AddEvent(ev);
         return ev;
       }
@@ -3795,6 +3799,8 @@ namespace Quantum {
     public EntityRef Batter;
     public FPVector2 Position;
     public Byte Rally;
+    public Byte Kind;
+    public FP Speed;
     protected EventTripleTBallBatted(Int32 id, EventFlags flags) : 
         base(id, flags) {
     }
@@ -3816,6 +3822,8 @@ namespace Quantum {
         hash = hash * 31 + Batter.GetHashCode();
         hash = hash * 31 + Position.GetHashCode();
         hash = hash * 31 + Rally.GetHashCode();
+        hash = hash * 31 + Kind.GetHashCode();
+        hash = hash * 31 + Speed.GetHashCode();
         return hash;
       }
     }
@@ -3826,6 +3834,8 @@ namespace Quantum {
     public EntityRef Victim;
     public FPVector2 Position;
     public Byte Rally;
+    public QBoolean Lethal;
+    public FP Speed;
     protected EventTripleTBallHitPlayer(Int32 id, EventFlags flags) : 
         base(id, flags) {
     }
@@ -3847,6 +3857,8 @@ namespace Quantum {
         hash = hash * 31 + Victim.GetHashCode();
         hash = hash * 31 + Position.GetHashCode();
         hash = hash * 31 + Rally.GetHashCode();
+        hash = hash * 31 + Lethal.GetHashCode();
+        hash = hash * 31 + Speed.GetHashCode();
         return hash;
       }
     }

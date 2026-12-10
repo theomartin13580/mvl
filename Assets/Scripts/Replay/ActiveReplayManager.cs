@@ -185,6 +185,7 @@ namespace NSMB.Replay {
                         SmashDoubleJump = rules.SmashDoubleJump,
                         SmashShield = rules.SmashShield,
                         SmashChargedSwing = rules.SmashChargedSwing,
+                        TripleTHitMode = rules.TripleTHitMode,
                         CoinItemCustomSpawnWeights = customSpawnWeights,
                     },
                     PlayerInformation = playerInformation,

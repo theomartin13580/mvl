@@ -2,9 +2,10 @@ using Photon.Deterministic;
 
 namespace Quantum {
     /// <summary>
-    /// "Triple T": every player has a baseball bat (powerup button). A bat hit sends the other player
-    /// flying, like a Bob-omb explosion in Bomb Smash. Nobody takes damage: the only way to lose a life
-    /// is to fall off the map. Lives and win conditions behave like Knockout.
+    /// "Triple T": every player has a baseball bat (powerup button) and there is one ball. With "LethalBall" (default):
+    /// hit the ball to make it yours, it flies straight, bounces off everything and gets faster with each hit; it KOs
+    /// the first opponent it touches. Without it: the bat launches players, the ball pushes them. Lives and win
+    /// conditions behave like Knockout.
     /// </summary>
     public unsafe class TripleTGamemode : KnockoutGamemode {
 
@@ -35,6 +36,41 @@ namespace Quantum {
         public FP BallLaunchMin = FP._0_75;     // launch of the player it hits, at the base speed...
         public FP BallLaunchMax = FP._1_50 + FP._0_25; // ...and at max speed (x bat launch speed)
         public FP BallSmashDamagePercent = 10;  // Smash Bros: % added by the ball (+ the same again at max speed)
+
+        [UnityEngine.Header("Lethal ball (Triple T only, not Smash Bros): one hit from the ball = KO")]
+        public bool LethalBall = true;          // the batted ball flies straight, bounces off everything, kills opponents
+        public FP LethalBaseSpeed = 8;          // first hit
+        public FP LethalSpeedMultiplier = FP._1 + FP._0_10 + FP._0_05; // each hit: speed x this...
+        public FP LethalSpeedBonus = FP._1_50;  // ...+ this
+        public FP LethalMaxSpeed = 50;
+        public FP LethalHitstopBase = 2;        // freeze (frames) of the batter and the ball on a hit...
+        public FP LethalHitstopPerSpeed = FP._0_33; // ...+ this per unit of speed
+        public byte LethalKillHitstop = 24;     // freeze of the victim before the KO (+ half the speed)
+        public FP LethalSmashBonus = FP._1 + FP._0_10;   // aerial down hit (spike): extra speed
+        public FP LethalPerfectBonus = FP._1 + FP._0_20; // perfect counter (hit an incoming ball right at the start of the swing)
+        public FP LethalSuperBonus = FP._1_50;  // super hit (special meter full)
+        public byte LethalSpecialHits = 4;      // hits to fill the special meter
+        public bool LethalHoming = true;        // a batted ball homes in on the nearest opponent of the batter...
+        public FP LethalHomingStrength = 5;     // ...turning this fast (higher = tighter curve)
+
+        [UnityEngine.Header("Lethal ball, \"Ball hit\" room rule = Launch / Launch + %: launched instead of KO, lose a life out of the blast zones")]
+        public FP LethalLaunchMin = FP._0_75;   // launch (x HitSpeedX / Y) at the base speed...
+        public FP LethalLaunchMax = 2;          // ...and at max speed
+        public byte LethalLaunchHitstop = 6;    // freeze of the victim before the launch (+ a quarter of the speed)
+        public FP LethalDamagePercent = 8;      // Launch + %: % added by the ball (+ the same again at max speed)...
+        public FP LethalKnockbackBase = FP._0_50; // ...launch x (base + % / 100 x growth)
+        public FP LethalKnockbackGrowth = FP._0_75;
+        public FP LethalMaxDamagePercent = 999;
+        public FP LethalBlastZoneSide = 8;      // distance past the stage edges = out
+        public FP LethalBlastZoneTop = 9;
+        public FP LethalBlastZoneBottom = 5;
+
+        [UnityEngine.Header("Double jump (like Smash Bros), refreshed on the ground and on walls")]
+        public bool AirJump = true;
+        public FP AirJumpVelocityMultiplier = FP._1 + FP._0_25;
+
+        /// <summary>Lethal ball rules active (Triple T, not Smash Bros which shares this gamemode code).</summary>
+        public bool IsLethal => LethalBall && Baseball && this is not SmashBrosGamemode;
 
         public static bool IsActive(Frame f) {
             return f.TryFindAsset(f.Global->Rules.Gamemode, out GamemodeAsset gamemode) && gamemode is TripleTGamemode;

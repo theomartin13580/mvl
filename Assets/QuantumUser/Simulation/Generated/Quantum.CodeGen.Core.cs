@@ -1039,11 +1039,11 @@ namespace Quantum {
     public Int32 Lives;
     [FieldOffset(60)]
     public Int32 TimerMinutes;
-    [FieldOffset(80)]
+    [FieldOffset(84)]
     public QBoolean TeamsEnabled;
-    [FieldOffset(64)]
-    public QBoolean CustomPowerupsEnabled;
     [FieldOffset(68)]
+    public QBoolean CustomPowerupsEnabled;
+    [FieldOffset(72)]
     public QBoolean DrawOnTimeUp;
     [FieldOffset(1)]
     public TeamAttackOptions TeamAttack;
@@ -1069,13 +1069,15 @@ namespace Quantum {
     public Int32 SmashShield;
     [FieldOffset(32)]
     public Int32 SmashChargedSwing;
-    [FieldOffset(76)]
+    [FieldOffset(64)]
+    public Int32 TripleTHitMode;
+    [FieldOffset(80)]
     public QBoolean StompRemovesPowerup;
-    [FieldOffset(72)]
+    [FieldOffset(76)]
     public QBoolean FusePowerups;
-    [FieldOffset(84)]
-    public QBoolean UpgradePowerups;
     [FieldOffset(88)]
+    public QBoolean UpgradePowerups;
+    [FieldOffset(92)]
     public QDictionaryPtr<AssetRef<CoinItemAsset>, FP> CoinItemCustomSpawnWeights;
     public override readonly Int32 GetHashCode() {
       unchecked { 
@@ -1103,6 +1105,7 @@ namespace Quantum {
         hash = hash * 31 + SmashDoubleJump.GetHashCode();
         hash = hash * 31 + SmashShield.GetHashCode();
         hash = hash * 31 + SmashChargedSwing.GetHashCode();
+        hash = hash * 31 + TripleTHitMode.GetHashCode();
         hash = hash * 31 + StompRemovesPowerup.GetHashCode();
         hash = hash * 31 + FusePowerups.GetHashCode();
         hash = hash * 31 + UpgradePowerups.GetHashCode();
@@ -1133,6 +1136,7 @@ namespace Quantum {
         serializer.Stream.Serialize(&p->StarFountain);
         serializer.Stream.Serialize(&p->StarsToWin);
         serializer.Stream.Serialize(&p->TimerMinutes);
+        serializer.Stream.Serialize(&p->TripleTHitMode);
         QBoolean.Serialize(&p->CustomPowerupsEnabled, serializer);
         QBoolean.Serialize(&p->DrawOnTimeUp, serializer);
         QBoolean.Serialize(&p->FusePowerups, serializer);
@@ -1701,25 +1705,35 @@ namespace Quantum {
   }
   [StructLayout(LayoutKind.Explicit)]
   public unsafe partial struct BatSwinger : Quantum.IComponent {
-    public const Int32 SIZE = 104;
+    public const Int32 SIZE = 128;
     public const Int32 ALIGNMENT = 8;
-    [FieldOffset(4)]
+    [FieldOffset(7)]
     public Byte SwingFrames;
     [FieldOffset(1)]
     public Byte CooldownFrames;
-    [FieldOffset(3)]
+    [FieldOffset(6)]
     public Byte SwingDuration;
-    [FieldOffset(2)]
+    [FieldOffset(3)]
     public Byte HitCount;
-    [FieldOffset(16)]
+    [FieldOffset(24)]
     [FramePrinter.FixedArrayAttribute(typeof(EntityRef), 10)]
     private fixed Byte _Hits_[80];
     [FieldOffset(8)]
     public QBoolean Charging;
     [FieldOffset(0)]
     public Byte ChargeFrames;
-    [FieldOffset(96)]
+    [FieldOffset(104)]
     public FP SwingPower;
+    [FieldOffset(4)]
+    public Byte HitstopFrames;
+    [FieldOffset(2)]
+    public Byte DeathFrames;
+    [FieldOffset(16)]
+    public EntityRef DeathAttacker;
+    [FieldOffset(112)]
+    public FPVector2 LaunchVelocity;
+    [FieldOffset(5)]
+    public Byte Special;
     public readonly FixedArray<EntityRef> Hits {
       get {
         fixed (byte* p = _Hits_) { return new FixedArray<EntityRef>(p, 8, 10); }
@@ -1736,6 +1750,11 @@ namespace Quantum {
         hash = hash * 31 + Charging.GetHashCode();
         hash = hash * 31 + ChargeFrames.GetHashCode();
         hash = hash * 31 + SwingPower.GetHashCode();
+        hash = hash * 31 + HitstopFrames.GetHashCode();
+        hash = hash * 31 + DeathFrames.GetHashCode();
+        hash = hash * 31 + DeathAttacker.GetHashCode();
+        hash = hash * 31 + LaunchVelocity.GetHashCode();
+        hash = hash * 31 + Special.GetHashCode();
         return hash;
       }
     }
@@ -1743,12 +1762,17 @@ namespace Quantum {
         var p = (BatSwinger*)ptr;
         serializer.Stream.Serialize(&p->ChargeFrames);
         serializer.Stream.Serialize(&p->CooldownFrames);
+        serializer.Stream.Serialize(&p->DeathFrames);
         serializer.Stream.Serialize(&p->HitCount);
+        serializer.Stream.Serialize(&p->HitstopFrames);
+        serializer.Stream.Serialize(&p->Special);
         serializer.Stream.Serialize(&p->SwingDuration);
         serializer.Stream.Serialize(&p->SwingFrames);
         QBoolean.Serialize(&p->Charging, serializer);
+        EntityRef.Serialize(&p->DeathAttacker, serializer);
         FixedArray.Serialize(p->Hits, serializer, Statics.SerializeEntityRef);
         FP.Serialize(&p->SwingPower, serializer);
+        FPVector2.Serialize(&p->LaunchVelocity, serializer);
     }
   }
   [StructLayout(LayoutKind.Explicit)]
@@ -4058,20 +4082,26 @@ namespace Quantum {
   }
   [StructLayout(LayoutKind.Explicit)]
   public unsafe partial struct TripleTBall : Quantum.IComponent {
-    public const Int32 SIZE = 40;
+    public const Int32 SIZE = 56;
     public const Int32 ALIGNMENT = 8;
-    [FieldOffset(24)]
+    [FieldOffset(40)]
     public FPVector2 Velocity;
-    [FieldOffset(8)]
-    public EntityRef Owner;
     [FieldOffset(16)]
+    public EntityRef Owner;
+    [FieldOffset(32)]
     public FP Speed;
-    [FieldOffset(0)]
+    [FieldOffset(1)]
     public Byte Rally;
     [FieldOffset(2)]
     public UInt16 LiveFrames;
     [FieldOffset(4)]
     public UInt16 StuckFrames;
+    [FieldOffset(0)]
+    public Byte HitstopFrames;
+    [FieldOffset(8)]
+    public QBoolean Bunted;
+    [FieldOffset(24)]
+    public EntityRef Target;
     public override readonly Int32 GetHashCode() {
       unchecked { 
         var hash = 14851;
@@ -4081,15 +4111,21 @@ namespace Quantum {
         hash = hash * 31 + Rally.GetHashCode();
         hash = hash * 31 + LiveFrames.GetHashCode();
         hash = hash * 31 + StuckFrames.GetHashCode();
+        hash = hash * 31 + HitstopFrames.GetHashCode();
+        hash = hash * 31 + Bunted.GetHashCode();
+        hash = hash * 31 + Target.GetHashCode();
         return hash;
       }
     }
     public static void Serialize(void* ptr, FrameSerializer serializer) {
         var p = (TripleTBall*)ptr;
+        serializer.Stream.Serialize(&p->HitstopFrames);
         serializer.Stream.Serialize(&p->Rally);
         serializer.Stream.Serialize(&p->LiveFrames);
         serializer.Stream.Serialize(&p->StuckFrames);
+        QBoolean.Serialize(&p->Bunted, serializer);
         EntityRef.Serialize(&p->Owner, serializer);
+        EntityRef.Serialize(&p->Target, serializer);
         FP.Serialize(&p->Speed, serializer);
         FPVector2.Serialize(&p->Velocity, serializer);
     }

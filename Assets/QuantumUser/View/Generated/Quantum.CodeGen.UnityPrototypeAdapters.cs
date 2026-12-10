@@ -60,6 +60,11 @@ namespace Quantum.Prototypes.Unity {
     public QBoolean Charging;
     public Byte ChargeFrames;
     public FP SwingPower;
+    public Byte HitstopFrames;
+    public Byte DeathFrames;
+    public Quantum.QuantumEntityPrototype DeathAttacker;
+    public FPVector2 LaunchVelocity;
+    public Byte Special;
     partial void ConvertUser(Quantum.QuantumEntityPrototypeConverter converter, ref Quantum.Prototypes.BatSwingerPrototype prototype);
     public override Quantum.Prototypes.BatSwingerPrototype Convert(Quantum.QuantumEntityPrototypeConverter converter) {
       var result = new Quantum.Prototypes.BatSwingerPrototype();
@@ -71,6 +76,11 @@ namespace Quantum.Prototypes.Unity {
       converter.Convert(this.Charging, out result.Charging);
       converter.Convert(this.ChargeFrames, out result.ChargeFrames);
       converter.Convert(this.SwingPower, out result.SwingPower);
+      converter.Convert(this.HitstopFrames, out result.HitstopFrames);
+      converter.Convert(this.DeathFrames, out result.DeathFrames);
+      converter.Convert(this.DeathAttacker, out result.DeathAttacker);
+      converter.Convert(this.LaunchVelocity, out result.LaunchVelocity);
+      converter.Convert(this.Special, out result.Special);
       ConvertUser(converter, ref result);
       return result;
     }
@@ -168,6 +178,9 @@ namespace Quantum.Prototypes.Unity {
     public Byte Rally;
     public UInt16 LiveFrames;
     public UInt16 StuckFrames;
+    public Byte HitstopFrames;
+    public QBoolean Bunted;
+    public Quantum.QuantumEntityPrototype Target;
     partial void ConvertUser(Quantum.QuantumEntityPrototypeConverter converter, ref Quantum.Prototypes.TripleTBallPrototype prototype);
     public override Quantum.Prototypes.TripleTBallPrototype Convert(Quantum.QuantumEntityPrototypeConverter converter) {
       var result = new Quantum.Prototypes.TripleTBallPrototype();
@@ -177,6 +190,9 @@ namespace Quantum.Prototypes.Unity {
       converter.Convert(this.Rally, out result.Rally);
       converter.Convert(this.LiveFrames, out result.LiveFrames);
       converter.Convert(this.StuckFrames, out result.StuckFrames);
+      converter.Convert(this.HitstopFrames, out result.HitstopFrames);
+      converter.Convert(this.Bunted, out result.Bunted);
+      converter.Convert(this.Target, out result.Target);
       ConvertUser(converter, ref result);
       return result;
     }
